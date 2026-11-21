@@ -148,10 +148,13 @@ $("#filtro").oninput = carregarLista;
 
 // ---------------------------------------------------------------- projeto
 
+let abrindo = null;         // projeto que ainda está carregando (os botões avisam em vez de ficar mudos)
 async function abrir(nome) {
   atual = nome;
   history.replaceState(null, "", "#" + encodeURIComponent(nome));
-  dados = await api("/api/projeto?p=" + encodeURIComponent(nome));
+  abrindo = nome;
+  try { dados = await api("/api/projeto?p=" + encodeURIComponent(nome)); }
+  finally { if (abrindo === nome) abrindo = null; }
   $("#vazio").hidden = true; $("#escolha").hidden = true;
   $$(".tela").forEach((s) => s.hidden = true);
   document.body.classList.add("com-lista", "projeto-aberto");
@@ -305,6 +308,26 @@ function desenharIdeia() {
   $("#ip-aplicar").textContent = temVersao ? "Aplicar pedido" : (dados.brutos.length ? "Guardar a ideia e gerar a edição" : "Guardar a ideia");
   $("#ip-guardar").hidden = !temVersao;
   $("#ip-ditar").hidden = !(window.SpeechRecognition || window.webkitSpeechRecognition);
+  carregarPadroes();
+}
+// O que o app aprendeu com os pedidos (padrões dos próximos vídeos), com "Esquecer" em cada um.
+function desenharPadroes(lista) {
+  const box = $("#ip-padroes"); if (!box) return;
+  box.hidden = !lista.length;
+  $("#ip-padroes-n").textContent = lista.length;
+  $("#ip-padroes-lista").innerHTML = lista.map((x) =>
+    `<li><span>${esc(x.texto)}</span><button data-chave="${esc(x.chave)}">Esquecer</button></li>`).join("");
+  $("#ip-padroes-lista").querySelectorAll("button").forEach((bt) => bt.onclick = async () => {
+    bt.disabled = true;
+    try {
+      const r = await api("/api/padroes/esquecer", { chave: bt.dataset.chave });
+      desenharPadroes(r.padroes || []);
+      aviso("Esquecido. Os próximos vídeos voltam ao normal nesse ponto.");
+    } catch (err) { bt.disabled = false; aviso(err.message, "erro"); }
+  });
+}
+async function carregarPadroes() {
+  try { desenharPadroes((await api("/api/padroes")).padroes || []); } catch (e) { /* a lista é um extra: sem ela a tela segue */ }
 }
 async function guardarIdeia(texto) {
   await api("/api/dados", { p: atual, dados: { ideia: texto } });
@@ -314,6 +337,7 @@ $("#ip-guardar").onclick = async () => {
   const t = $("#ip-texto").value.trim(); if (!t) return aviso("Escreva a ideia no campo.", "erro");
   try { await guardarIdeia(t); aviso("Ideia guardada. Ela guia a próxima edição automática."); } catch (err) { aviso(err.message, "erro"); }
 };
+const ipPendente = {};      // projeto -> versão com pedido aplicado e prévia ainda não refeita
 $("#ip-aplicar").onclick = async () => {
   const t = $("#ip-texto").value.trim(); if (!t) return aviso("Escreva no campo primeiro.", "erro");
   const temVersao = dados.saidas.some((s) => s.previa) || dados.saidas.some((s) => !s.previa);
@@ -327,14 +351,26 @@ $("#ip-aplicar").onclick = async () => {
     const r = await api("/api/pedido", { p: atual, texto: t, versao });
     const ret = $("#ip-retorno");
     ret.innerHTML = r.aplicados.map((a) => `<div class="ip-ok">✓ ${esc(a.feito)}</div>`).join("") +
-      r.nao_entendi.map((n) => `<div class="ip-nao">Não entendi: "${esc(n)}"</div>`).join("") +
+      r.nao_entendi.map((n) => {
+        const av = (r.avisos || []).find((a) => a.pedido === n);        // o motivo, quando o app sabe dizer
+        return av ? `<div class="ip-nao">Não fiz: "${esc(n)}"</div><div class="ip-motivo">${esc(av.motivo)}</div>`
+          : `<div class="ip-nao">Não entendi: "${esc(n)}"</div>`;
+      }).join("") +
       (r.aprendi || []).map((a) => `<div class="ip-aprendi">★ ${esc(a)}</div>`).join("") +
-      (r.nao_entendi.length ? `<div class="dica">Exemplos que eu entendo: ${r.exemplos.map(esc).join(" · ")}</div>` : "");
+      (r.nao_entendi.some((n) => !(r.avisos || []).some((a) => a.pedido === n))
+        ? `<div class="dica">Exemplos que eu entendo: ${r.exemplos.map(esc).join(" · ")}</div>` : "");
+    if ((r.aprendi || []).length) carregarPadroes();
     if (r.mudou) {
+      ipPendente[atual] = versao;
       $("#ip-texto").value = r.nao_entendi.join("\n");
       await abrir(atual);
-      ret.insertAdjacentHTML("beforeend", `<div class="linha"><button class="dourado" id="ip-previa">▶ Gerar a prévia da ${esc(versao)} com as mudanças</button></div>`);
-      $("#ip-previa").onclick = () => rodar("previa", [versao]);
+    }
+    // o botão da prévia fica à vista enquanto houver mudança aplicada e ainda não renderizada, mesmo que o pedido
+    // seguinte não tenha sido feito (antes ele sumia e a mudança ficava sem caminho para a prévia)
+    if (ipPendente[atual]) {
+      const v = ipPendente[atual];
+      ret.insertAdjacentHTML("beforeend", `<div class="linha"><button class="dourado" id="ip-previa">▶ Gerar a prévia da ${esc(v)} com as mudanças</button></div>`);
+      $("#ip-previa").onclick = () => rodar("previa", [v]);
     }
   } catch (err) { aviso(err.message, "erro"); }
 };
@@ -708,7 +744,8 @@ function tarefaOcupada() {
   aviso(`Já tem uma tarefa rodando neste projeto${tituloDaTarefa ? " (" + tituloDaTarefa + ")" : ""}. Espere terminar ou toque em "parar" na janela da tarefa, no canto de baixo.`, "erro");
 }
 async function rodar(acao, versoes) {
-  if (!atual) return;
+  if (!atual) return aviso("Abra um projeto primeiro.", "erro");
+  if (abrindo || !dados) return aviso("O projeto ainda está abrindo. Espere um instante e toque de novo.", "erro");
   if (jobAtivo) return tarefaOcupada();
   if (acao === "auto") {
     if (!dados.brutos.length) return alert("Solte os vídeos brutos primeiro.");
@@ -718,17 +755,31 @@ async function rodar(acao, versoes) {
   if ($("#yaml").value !== dados.yaml && !confirm("O projeto.yaml tem alterações não salvas. Rodar mesmo assim?")) return;
   if (typeof ed !== "undefined" && ed.sujo && ["previa", "final", "auto"].includes(acao) &&
       !confirm("A aba Edição tem alterações não salvas (elas ficam de fora). Rodar mesmo assim?")) return;
+  // resposta na hora: o toque nunca fica sem retorno, mesmo com o Mac ocupado
+  const lento = setTimeout(() => aviso("O Divine Studio está demorando para responder. Se a tarefa não aparecer em 1 minuto, " +
+    "feche e abra de novo o Divine Studio.command no Mac.", "erro"), 8000);
   try {
     const r = await api("/api/acao", { p: atual, acao, versoes });
+    if (["previa", "final", "auto"].includes(acao)) delete ipPendente[atual];
     acompanhar(r.job, NOMES[acao] || acao);
   } catch (err) {
+    clearTimeout(lento);
     if (/espere a tarefa/.test(err.message)) {          // o painel sabe de uma tarefa que esta tela não estava mostrando
       await abrir(atual).catch(() => {});
       return tarefaOcupada();
     }
     alert(err.message);
-  }
+  } finally { clearTimeout(lento); }
 }
+
+// Nenhum toque fica mudo: erro inesperado de qualquer botão aparece na tela (antes só ia para o console do navegador)
+let ultimoErroMudo = 0;
+window.addEventListener("unhandledrejection", (e) => {
+  if (Date.now() - ultimoErroMudo < 3000) return;
+  ultimoErroMudo = Date.now();
+  const msg = (e.reason && e.reason.message) || String(e.reason || "");
+  aviso("Não consegui fazer isso agora" + (msg ? " (" + msg.slice(0, 140) + ")" : "") + ". Toque de novo; se repetir, abra o projeto outra vez.", "erro");
+});
 
 $("#t-detalhes").onclick = () => $("#tarefa").classList.toggle("com-detalhes");
 

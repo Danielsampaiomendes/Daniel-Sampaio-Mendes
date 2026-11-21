@@ -206,10 +206,11 @@ def _cfg_fala() -> dict:
     return load("roteiros").get("fala") or {}
 
 
-def mensagens_da_fala(palavras: list, chave: str, maximo: int = 3) -> list:
-    """As frases mais fortes da fala (curtas, com o tema ou palavras de benefício) viram mensagens na tela."""
+def mensagens_da_fala(palavras: list, chave: str, maximo: int = 3, ideia: str = "") -> list:
+    """As frases mais fortes da fala (curtas, com o tema ou palavras de benefício) viram mensagens na tela.
+    Com a ideia escrita no projeto, a frase que toca nela vale mais (roteiros.yaml > fala.peso_ideia)."""
     from .corte import marcar_remocoes
-    from .roteirista import apresentacao
+    from .roteirista import apresentacao, pontos_da_ideia
     pular_apres = _cfg_fala().get("pular_apresentacao", True)
     roteiro_nomes = [_norm(n) for n in (load("roteiros")["temas"].get(chave, {}).get("nomes") or [])]
     fora = marcar_remocoes(palavras)          # sem "hum", sem a tentativa repetida
@@ -230,6 +231,7 @@ def mensagens_da_fala(palavras: list, chave: str, maximo: int = 3) -> list:
         pontos += sum(1 for w in ("pele", "colageno", "cuidado", "tempo", "saude", "corpo", "estimul", "firmeza",
                                   "tratamento", "avaliacao", "resultado", "musculo") if w in nf)
         pontos -= 2 * bool(re.search(r"\b(eu|meu|minha|ne|tipo|entao)\b", nf))
+        pontos += pontos_da_ideia(f, ideia)
         candidatas.append((pontos, k, f))
     escolhidas = sorted(sorted(candidatas, reverse=True)[:maximo], key=lambda c: c[1])
     out = []
@@ -321,7 +323,7 @@ def montar(projeto: dict, template: str | None = None, transcrever_fn=None, seme
             except SystemExit as e:
                 print(f"  aviso: {e}")
                 break
-        msgs = mensagens_da_fala(palavras, chave, int(cfg.get("max_mensagens_da_fala", 3)))
+        msgs = mensagens_da_fala(palavras, chave, int(cfg.get("max_mensagens_da_fala", 3)), str(p.get("ideia") or ""))
         if msgs:
             print(f"• {len(msgs)} mensagem(ns) tirada(s) da própria fala")
     if not msgs:

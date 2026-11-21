@@ -74,6 +74,9 @@ equilibrio:
   so_frases_com_motivo: true
   max_por_10s: 2
   max_zoom_por_video: 1         # portfólio Liquid Glass: "um zoom por vídeo, no máximo" (0 = sem limite)
+  vale_sem_fala: true           # 21/11/2026: vídeo sem fala segue o mesmo teto por 10 s e o mesmo "um zoom por vídeo"
+                                # (antes: um efeito a cada 3 s e até 6 zooms em 35 s). false volta ao que era. Épico fica de fora
+  intervalo_sem_fala_x: 1.5     # sem fala, o respiro entre um efeito e outro é 1,5 vez o do modo (1 = como era)
   troca_do_zoom: [foco_lente, luz_dourada, revelar_foco, holofote]   # no lugar do segundo zoom em diante, um por versão
   longe_do_inicio_s: 2.0        # a abertura já tem o efeito dela
   longe_do_fim_s: 2.5           # o fim tem a pausa antes do CTA

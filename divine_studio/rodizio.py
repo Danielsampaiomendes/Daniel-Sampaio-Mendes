@@ -11,6 +11,14 @@ CAB = ("# Rodízio de fontes e SFX entre vídeos (o Divine Studio atualiza sozin
        "# Mais recente por último.\n")
 
 
+def _fontes_evitadas() -> set:
+    try:
+        from .pedidos import fontes_evitadas
+        return fontes_evitadas()
+    except Exception:
+        return set()
+
+
 def _nota_fonte(codigo: str) -> float:
     """Nota aprendida da combinação (gostei, postei, métricas); 0 sem histórico."""
     global _PREFS
@@ -41,6 +49,7 @@ def escolher_fontes(n: int, fixas: list | None = None, evitar_ultimas: int = 6) 
             continue
         candidatas = [c for c in ciclo if c not in recentes and c not in escolhidas] or \
                      [c for c in ciclo if c not in escolhidas]
+        candidatas = [c for c in candidatas if c not in _fontes_evitadas()] or candidatas   # "não gostei dessas fontes"
         candidatas = sorted(candidatas, key=lambda c: -_nota_fonte(c))   # o que você aprovou vem primeiro
         escolhidas.append(candidatas[0])
     return escolhidas

@@ -83,6 +83,15 @@ def _som_viral(tipo: str) -> str | None:
     return SONS.get(tipo)
 
 
+def _banidos() -> set:
+    """Efeitos que o Renato tirou mais de uma vez pelo campo de pedidos (pedidos.efeitos_que_o_renato_tira)."""
+    try:
+        from .pedidos import efeitos_que_o_renato_tira
+        return set(efeitos_que_o_renato_tira())
+    except Exception:
+        return set()
+
+
 def _livre(t: float, dur: float, ocupados: list, folga: float, espaco: float = 0.0) -> bool:
     return all((t + dur + folga <= a or t >= b + folga) and abs(t - a) >= espaco for a, b in ocupados)
 
@@ -114,9 +123,12 @@ def planejar(projeto: dict, versao: dict, fim: float, cortes: list | None = None
         pass
     out = []
     evitar = [(e.get("tipo"), float(e.get("inicio", 0))) for e in projeto.get("efeitos_evitar") or []]
+    banidos = _banidos()
 
     def por(ef: dict, t: float) -> bool:
         tipo = ef["tipo"]
+        if tipo in banidos:                     # ele já tirou este efeito mais de uma vez: abertura, meio e fim sem ele
+            return False
         dur = float(ef.get("duracao", DURACAO_PADRAO.get(tipo, 2.0)))
         if t < 0 or t + dur > fim - 0.2 or not _livre(t, dur, ocupados, folga, espaco):
             return False
@@ -190,8 +202,16 @@ def planejar(projeto: dict, versao: dict, fim: float, cortes: list | None = None
         if eq.get("so_frases_com_motivo", True) and not projeto.get("_estilo_meio"):
             # equilíbrio: o efeito do meio nasce do que é dito (config/viral.yaml > equilibrio.por_motivo), sem sorteio
             return _um_zoom(sorted(out + _efeitos_pela_fala(fala, eq, lista, fim, por, versao, m, _giro(projeto, versao)),
-                                   key=lambda e: e["inicio"]), eq, versao)
+                                   key=lambda e: e["inicio"]), eq, versao, banidos)
         teto = int(eq.get("max_por_10s", 2))
+    # vídeo SEM fala: o mesmo equilíbrio do falado (teto de efeitos a cada 10 s e um zoom por vídeo), em vez de um
+    # efeito a cada 3 s com vários zooms. O Vídeo Épico continua denso de propósito. config/viral.yaml > equilibrio
+    eq_sf = _cfg().get("equilibrio") or {}
+    sem_fala_eq = not fala and m != "epico" and bool(eq_sf.get("vale_sem_fala", False))
+    if sem_fala_eq:
+        teto = int(eq_sf.get("max_por_10s", 2))
+        folga_sf = max(1.0, float(eq_sf.get("intervalo_sem_fala_x", 1.0) or 1.0))
+        a, b = a * folga_sf, b * folga_sf
     t, k = (2.2 if m == "viral" else 1.4), 0
     anterior = ((cfg.get("abertura") or [{}])[-1]).get("tipo")
     while t < fim - 2.0 and lista:
@@ -215,12 +235,14 @@ def planejar(projeto: dict, versao: dict, fim: float, cortes: list | None = None
                 if abs(perto - t) > 1.2:
                     continue
                 t_ef = round(perto, 2)
-            if fala and sum(1 for e in out if abs(e["inicio"] - t_ef) < 5.0) >= teto:
+            if (fala or sem_fala_eq) and sum(1 for e in out if abs(e["inicio"] - t_ef) < 5.0) >= teto:
                 continue                                # equilíbrio: já tem efeito suficiente nestes 10 s
             if por(ef, t_ef):
                 anterior, k, colocou = tipo, k + j + 1, True
                 break
         t += rnd.uniform(a, b) if colocou else 0.5
+    if sem_fala_eq:
+        return _um_zoom(sorted(out, key=lambda e: e["inicio"]), eq_sf, versao, banidos)
     return sorted(out, key=lambda e: e["inicio"])
 
 
@@ -307,7 +329,7 @@ def grade_epica(forca: float):
 ZOOMS = ("zoom_batida", "zoom_digital", "zoom_blur", "zoom_atravessa", "dolly_zoom", "congelar", "visor")
 
 
-def _um_zoom(efeitos: list, eq: dict, versao=None) -> list:
+def _um_zoom(efeitos: list, eq: dict, versao=None, banidos=()) -> list:
     """No máximo N zooms por vídeo (config/viral.yaml > equilibrio.max_zoom_por_video): fica o primeiro."""
     teto = int(eq.get("max_zoom_por_video", 0) or 0)
     if teto <= 0:
@@ -319,6 +341,7 @@ def _um_zoom(efeitos: list, eq: dict, versao=None) -> list:
             if n > teto:                       # a frase continua com destaque, só que sem outro zoom
                 trocas = eq.get("troca_do_zoom", "foco_lente")
                 trocas = [trocas] if isinstance(trocas, str) else list(trocas or [])
+                trocas = [x for x in trocas if x not in banidos]     # nunca troca por um efeito que ele tira sempre
                 nome = str((versao or {}).get("nome", "") if isinstance(versao, dict) else versao or "")
                 troca = trocas[sum(map(ord, nome)) % len(trocas)] if trocas else None    # cada versão, um destaque
                 if not troca or any(x.get("tipo") == troca and abs(x["inicio"] - e["inicio"]) < 3.0 for x in out):

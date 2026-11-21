@@ -883,6 +883,11 @@ body.estudio .tarefa { width: min(440px, calc(100vw - 40px)); bottom: 12px; righ
 /* janela da tarefa encolhida (fechar com tarefa rodando): nunca some enquanto algo roda */
 .tarefa.mini { width: auto; max-width: 420px; padding: 8px 12px; } .tarefa.mini .barra, .tarefa.mini #t-log, .tarefa.mini #t-detalhes { display: none; }
 .ip-aprendi { color: var(--dourado); }
+.ip-motivo { opacity: .8; font-size: 12px; margin: -2px 0 2px 14px; }
+.ip-padroes { margin-top: 10px; font-size: 13px; } .ip-padroes summary { cursor: pointer; color: var(--dourado); min-height: 32px; }
+.ip-padroes ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.ip-padroes li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ip-padroes li button { min-height: 36px; flex: none; }
 
 /* Acervo na Biblioteca */
 .ac-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 10px; max-height: 520px; overflow: auto; }

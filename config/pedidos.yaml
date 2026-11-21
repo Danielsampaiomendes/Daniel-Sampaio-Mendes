@@ -4,6 +4,7 @@ raio_s: 2.5          # o pedido alcança o efeito, texto ou som mais perto do te
 passo_s: 0.5         # "mais cedo" e "mais tarde" movem meio segundo
 # Aprender: todo ajuste geral (legenda, ritmo, trilha, sons) vira padrão dos próximos vídeos, sem pedir de novo
 # (guardado em projetos/.padroes_aprendidos.json, só no Mac). Efeito tirado este número de vezes sai do sorteio.
+# Só "tira o efeito" conta. Trocar ("mude, troque, melhore") tira o efeito daquele ponto daquele vídeo e mais nada.
 tirar_vira_regra: 2
 
 # verbos que o app entende (sem acento também vale)
@@ -13,6 +14,9 @@ acoes:
   por: [coloca, coloque, colocar, poe, ponha, por um, adiciona, adicione, adicionar, insere, insira, bota, bote]
   antes: [mais cedo, antes, adianta, adiante]
   depois: [mais tarde, depois, atrasa, atrase]
+
+# "tira os efeitos e deixa só o texto": o que vem depois destas palavras é para MANTER, não é o alvo do pedido
+manter: "deixa|deixe|deixando|mantem|mantenha|mantendo|preserva|preserve|nao mexe|nao mexa|fica so|so fica"
 
 # apelidos de efeito -> tipo do catálogo (só efeitos equilibrados; os outros entram pelo nome do catálogo)
 efeitos:
@@ -37,7 +41,7 @@ efeitos:
 
 # ajustes do vídeo inteiro (frase sem tempo). campo: caminho no projeto.yaml
 gerais:
-  - {padrao: "(tira|sem|remove).*(todos os efeitos|os efeitos)", campo: ritmo_fixo, valor: true, resposta: "Tirei os efeitos automáticos do meio"}
+  - {padrao: "(tira|sem|remove).*(todos os efeitos|os efeitos)(?! sonoro)", campo: ritmo_fixo, valor: true, resposta: "Tirei os efeitos automáticos do meio"}
   - {padrao: "menos efeito|mais calmo|mais suave|mais elegante", campo: ritmo, valor: calmo, resposta: "Ritmo calmo: menos efeitos e mais respiro"}
   - {padrao: "mais dinamic|mais efeito|mais ritmo|mais agitad", campo: ritmo, valor: viral, resposta: "Ritmo viral: mais dinâmico"}
   - {padrao: "legenda.*(mais )?(pra|para) baixo|abaixa.*legenda|desce.*legenda", campo: legendas.posicao, soma: 0.04, base: 0.66, min: 0.56, max: 0.78, resposta: "Legenda um pouco mais para baixo"}
@@ -47,7 +51,40 @@ gerais:
   - {padrao: "(tira|sem|remove).*(musica|trilha)", campo: audio.trilha, valor: false, resposta: "Tirei a trilha de fundo"}
   - {padrao: "(tira|sem|remove).*(sons|efeitos sonoros|sfx)", campo: sfx_automaticos, valor: false, resposta: "Tirei os sons automáticos"}
 
-  - {padrao: "(testa|teste|testar|varia|variar|experimenta).*(outras? )?(fontes?|letras?)|outras fontes", campo: fontes_livres, valor: true, aprende: false, resposta: "Neste vídeo as versões 2 e 3 testam outras combinações de fonte (a versão 1 fica na sua preferida)"}
+  - {padrao: "(nao quero( mais)?|nao precisa( mais)?|para de|pare de|chega de) (testar|variar|experimentar).*(fontes?|letras?)", campo: fontes_livres, valor: false, aprende: false, resposta: "Parei de testar outras fontes neste vídeo: as versões voltam às combinações do estilo"}
+  - {padrao: "(testa|teste|testar|varia|variar|experimenta).*(outras? )?(fontes?|letras?)|outras fontes|(fontes?|letras?).*(testa|teste|testar|experimenta)[a-z]* outr", campo: fontes_livres, valor: true, aprende: false, resposta: "Neste vídeo as versões 2 e 3 testam outras combinações de fonte (a versão 1 fica na sua preferida)"}
+
+# "Mude, troque, melhore" sem dizer por qual: o efeito daquele ponto dá lugar ao primeiro desta lista que ainda não
+# foi usado nem recusado ali (só destaques suaves, nenhum zoom: o vídeo continua com um zoom no máximo).
+trocas_sem_alvo: [foco_lente, luz_dourada, revelar_foco, holofote]
+
+# Combinação de fontes (frase sem segundo; "versão 2" na frase escolhe a versão, senão vale a que está aberta).
+# padronizar: a combinação vira a da versão 1 dos próximos vídeos (as outras versões continuam testando).
+# evitar: a combinação sai do rodízio dos próximos vídeos e a versão troca de fontes neste.
+fontes:
+  # frase que fala de letra mas NÃO é gostar ou não da combinação (tamanho, cor, lugar, parar de testar): fica de fora
+  nao_e_combinacao: "\\b(efeitos?|sons?|sfx|musica|trilha|hooks?|ganchos?|cores)\\b|tamanho|maior|menor|grande|pequen|\\bcor\\b|posicao|\\b(nao|para|pare|chega)\\b.{0,20}\\b(test|vari|experiment)"
+  evitar: "(nao gostei|nao curti|odiei|detestei|nao quero mais|nao usa mais|nao use mais).{0,30}(fontes?|letras?|tipografia|combinac)|(fontes?|letras?|tipografia|combinac[a-z]+).{0,40}(nao gostei|nao curti|ficou ruim|ficaram ruins|ficou fei|horrivel)"
+  padronizar: "(gostei|adorei|amei|curti|padroniz|usa sempre|use sempre|como padrao).*(fontes?|letras?|tipografia|combinac)|(fontes?|letras?|tipografia|combinac[a-z]+).*(padroniz|padrao|usa sempre|use sempre|gostei|adorei|amei|ficou otim|ficou lind|ficou perfeit|ficaram otim|ficaram lind)"
+
+# Texto pedido para a TELA ("coloca o texto ..."): além do revisor geral (config/compliance.yaml), estas formas são
+# recusadas na hora. Sem acento e em minúsculas. CFM 2.336/2023: sem promessa de resultado, quantidade ou prazo.
+texto_proibido:
+  - padrao: "\\b(emagreca|perca|elimine|seque|reduza|queime|derreta|menos|ate)\\s+(ate\\s+|uns\\s+|mais de\\s+)?\\d+([.,]\\d+)?\\s*(kg|kgs|quilos?|kilos?|cm|centimetros?|medidas?|manequins?)\\b"
+    motivo: "CFM: sem promessa de resultado em quantidade (quilos, centímetros, medidas)."
+  - padrao: "\\b\\d+([.,]\\d+)?\\s*(kg|kgs|quilos?|kilos?|cm|centimetros?|medidas?|manequins?)\\b.{0,25}\\b(em|apos|depois de|com)\\s+(apenas\\s+|so\\s+)?\\d+\\s+(dias?|semanas?|meses|mes|sessao|sessoes|aplicacao|aplicacoes)\\b"
+    motivo: "CFM: sem resultado em quantidade com prazo."
+  - padrao: "\\b(resultados?|efeitos?|diferenca|pele nova|corpo novo)\\b.{0,25}\\b(em|apos|depois de|com|ja na|na)\\s+(apenas\\s+|so\\s+)?(\\d+|uma?|duas?|primeira)\\s+(dias?|semanas?|meses|mes|sessao|sessoes|aplicacao|aplicacoes)\\b"
+    motivo: "CFM: sem prazo de resultado."
+
+# nome de cada padrão aprendido na tela "O que já aprendi com você" (botão Esquecer desfaz)
+nomes_dos_campos:
+  ritmo: Ritmo da edição
+  ritmo_fixo: Sem efeitos automáticos no meio
+  legendas.posicao: Altura da legenda (0 é o topo, 1 é o pé)
+  legendas.tamanho: Tamanho da legenda
+  audio.trilha: Trilha de fundo
+  sfx_automaticos: Sons automáticos
 
 exemplos:
   - "Aos 10 segundos tira o efeito"
@@ -57,3 +94,5 @@ exemplos:
   - "Aos 6 segundos troca o efeito por luz dourada"
   - "Legenda mais para baixo"
   - "Menos efeitos"
+  - "Aos 10 segundos troca o efeito"
+  - "Gostei das fontes da versão 2, padroniza"

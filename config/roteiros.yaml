@@ -147,4 +147,9 @@ fala:
   # (entre aspas: sem elas o YAML lê "no" como "não")
   destaque_nao_comeca_em: ["a", "o", "as", "os", "e", "de", "da", "do", "das", "dos", "em", "na", "no", "nas", "nos",
                            "um", "uma", "que", "por", "para", "pra", "com", "se", "ao"]
+  # a ideia escrita no campo "Ideia e pedidos" puxa as frases da fala: cada palavra em comum com a ideia (até duas)
+  # soma estes pontos na escolha dos hooks e das mensagens de tela. 0 desliga.
+  peso_ideia: 1.5
+  # duas frases com esta parte das palavras em comum são a mesma frase (tentativa repetida): não viram dois hooks
+  gancho_parecido: 0.6
   efeito_so_em_frase_aprovada: true  # zoom no número só em frase que passa no revisor (nunca reforça promessa ou prazo)

@@ -61,8 +61,34 @@ def _destacar(f: str) -> str:
     return d(f)
 
 
-def ganchos_da_fala(palavras: list, n: int = 3) -> list:
-    """As frases que mais prendem (pergunta, 'você', número, contraste, alerta) viram os hooks."""
+def _radicais(texto: str) -> set:
+    """Palavras com conteúdo (4 letras ou mais, sem conectivo), pelo começo da palavra: "peles" e "pele" contam igual."""
+    from .auto import _norm
+    from .legendas import CONECTIVOS
+    return {w[:6] for w in re.findall(r"[a-z0-9]+", _norm(str(texto or ""))) if len(w) >= 4 and w not in CONECTIVOS}
+
+
+def pontos_da_ideia(frase: str, ideia: str) -> float:
+    """Frase da fala que toca no que o Renato escreveu na ideia do vídeo vale mais (roteiros.yaml > fala.peso_ideia,
+    por palavra em comum, até duas). Sem ideia, zero: nada muda."""
+    if not str(ideia or "").strip():
+        return 0.0
+    from .auto import _cfg_fala
+    return float(_cfg_fala().get("peso_ideia", 1.5)) * min(2, len(_radicais(frase) & _radicais(ideia)))
+
+
+def parecidas(a: str, b: str) -> bool:
+    """A mesma frase dita duas vezes (tentativa repetida) ou quase igual: não serve para duas versões."""
+    from .auto import _cfg_fala
+    ra, rb = _radicais(a), _radicais(b)
+    if not ra or not rb:
+        return _sem_marca(a) == _sem_marca(b)
+    return len(ra & rb) / len(ra | rb) >= float(_cfg_fala().get("gancho_parecido", 0.6))
+
+
+def ganchos_da_fala(palavras: list, n: int = 3, ideia: str = "") -> list:
+    """As frases que mais prendem (pergunta, 'você', número, contraste, alerta) viram os hooks. Cada hook é de uma
+    frase diferente: a tentativa repetida ("Você sabia que... Você sabia que o colágeno...") não ocupa duas versões."""
     cand = []
     for k, fr in enumerate(frases(palavras)):
         f = _limpar(fr["texto"])
@@ -76,12 +102,18 @@ def ganchos_da_fala(palavras: list, n: int = 3) -> list:
         p += 1.0 * bool(re.search(r"\d", nf))
         p += 1.2 * bool(re.search(r"\b(nunca|pare|erro|errado|segredo|ninguém|ninguem|verdade|mito|cuidado|não é)\b", nf))
         p += 1.0 * (k == 0)                                       # quem abre o vídeo já costuma ser o gancho
+        p += pontos_da_ideia(f, ideia)                            # o que ele escreveu na ideia puxa a frase certa
         if re.search(r"\b(agende|agenda|marque|segue|siga|link|direct|whatsapp|salva|salve|comenta)\b", nf):
             continue                                              # frase de pedido (CTA) fica para o final, nunca é hook
         if apresentacao(f):
             continue                                              # apresentação ("eu sou o Dr. ...") não prende ninguém
         cand.append((p, k, f))
-    escolhidos = [f for _, _, f in sorted(cand, reverse=True)[:n]]
+    escolhidos = []
+    for _, _, f in sorted(cand, reverse=True):
+        if len(escolhidos) >= n:
+            break
+        if not any(parecidas(f, g) for g in escolhidos):
+            escolhidos.append(f)
     return [[{"titulo": _destacar(f)}] for f in escolhidos]
 
 
@@ -98,10 +130,11 @@ def planejar_regras(projeto: dict, palavras: list) -> dict:
     """Sem IA: hooks, mensagens e efeitos tirados da própria fala."""
     from .auto import mensagens_da_fala
     chave = _assunto(palavras, f"{projeto.get('titulo', '')} {projeto.get('ideia') or ''}")
-    msgs = mensagens_da_fala(palavras, chave, 3)
+    ideia = str(projeto.get("ideia") or "")
+    msgs = mensagens_da_fala(palavras, chave, 3, ideia)
     na_tela = {_sem_marca(m["titulo"]) for m in msgs}
     # o hook não repete uma mensagem que já vai aparecer no meio; se faltar frase boa, a versão fica com o hook do banco
-    ganchos = [g for g in ganchos_da_fala(palavras, 8) if _sem_marca(g[0]["titulo"]) not in na_tela][:3]
+    ganchos = [g for g in ganchos_da_fala(palavras, 8, ideia) if _sem_marca(g[0]["titulo"]) not in na_tela][:3]
     # poucas frases fortes: a versão usa uma mensagem da fala como hook (e a edição tira essa mensagem do meio dela),
     # melhor do que um hook genérico do banco que não tem nada a ver com o vídeo
     for m in msgs:
@@ -170,10 +203,15 @@ def aplicar(projeto: dict, plano: dict) -> dict:
     vs = list(p.get("versoes") or [])
     ganchos = [v.get("hook") for v in plano.get("versoes") or [] if v.get("hook")] or plano.get("ganchos") or []
     formatos_ia = [v.get("formato_viral") for v in plano.get("versoes") or []]
+    vistos = []
     for i, v in enumerate(vs):
         if i < len(ganchos):
-            h = [b for b in ganchos[i] if _ok(str(b.get("titulo", "")))]
+            h = [b for b in ganchos[i] if isinstance(b, dict) and _ok(str(b.get("titulo", "")))]
+            frase_h = " ".join(str(b.get("titulo", "")) for b in h)
+            if h and any(parecidas(frase_h, x) for x in vistos):
+                h = []                         # hook igual ao de outra versão: esta fica com o do banco (hook: auto)
             if h:
+                vistos.append(frase_h)
                 v["hook"] = h
                 v.pop("hook_id", None)
         if i < len(formatos_ia) and formatos_ia[i]:

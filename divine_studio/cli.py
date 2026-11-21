@@ -341,7 +341,16 @@ def cmd_editar(a):
         favorita = boas[0][2] if boas else None
     except Exception:
         pass
-    if favorita and do_estilo:
+    try:                                       # "gostei das fontes da versão 2, padroniza": vale mais que a estatística
+        from . import pedidos as _ped
+        favorita = _ped.fontes_padrao() or favorita
+        ruins_f = _ped.fontes_evitadas()
+        if favorita in ruins_f:
+            favorita = None
+        do_estilo = [c for c in do_estilo if c not in ruins_f]      # "não gostei dessas fontes": fora dos próximos
+    except Exception:
+        pass
+    if favorita:
         do_estilo = [favorita] + [c for c in do_estilo if c != favorita]
     if p.get("fontes_livres"):                 # "testa outras fontes": V2 e V3 saem do rodízio geral
         do_estilo = do_estilo[:1]

@@ -34,7 +34,10 @@ PROJETOS = ROOT / "projetos"
 WEB = Path(__file__).parent / "web"
 VIDEO = {".mp4", ".mov", ".m4v", ".mkv", ".webm"}
 JOBS: dict = {}
-TRAVA = threading.Lock()
+# Reentrante de propósito: `iniciar` segura a trava e chama `_job_do_projeto` -> `_concluir`, que pega a mesma trava.
+# Com Lock simples, a SEGUNDA tarefa da sessão do painel travava para sempre (e, com ela, abrir qualquer projeto):
+# era o "cliquei para gerar a prévia e nada acontece".
+TRAVA = threading.RLock()
 ERROS = PROJETOS / ".erros_painel.log"      # só no Mac (no .gitignore): o detalhe de cada erro inesperado do painel
 _TRAVA_ERROS = threading.Lock()
 LOCAIS = {"127.0.0.1", "::1", "::ffff:127.0.0.1"}
@@ -1708,6 +1711,9 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(estudio_config())
             if u.path == "/api/fala":
                 return self._json(_entende_fala())
+            if u.path == "/api/padroes":            # o que o app aprendeu com os pedidos (cada item pode ser esquecido)
+                from . import pedidos
+                return self._json({"padroes": pedidos.lista_padroes()})
             if u.path == "/api/sugestoes":
                 from . import sugestoes
                 return self._json(sugestoes.gerar(_pasta(q["p"]), q["p"]))
@@ -2115,6 +2121,11 @@ class Painel(BaseHTTPRequestHandler):
                 if mudou:
                     salvar_dados(dados["p"], mudou)
                 return self._json({**r, "mudou": bool(mudou)})
+            if u.path == "/api/padroes/esquecer":     # desfaz um padrão aprendido (fica guardado em "esquecidos")
+                from . import pedidos
+                if not pedidos.esquecer(str(dados.get("chave") or "")):
+                    raise ValueError("Esse padrão já não estava guardado.")
+                return self._json({"ok": True, "padroes": pedidos.lista_padroes()})
             if u.path == "/api/canva_pedido":         # pedido pronto para o Claude gerar o elemento no Canva
                 from . import pedidos
                 return self._json({"instrucao": pedidos.pedido_canva(_pasta(dados["p"]), str(dados.get("texto") or ""),

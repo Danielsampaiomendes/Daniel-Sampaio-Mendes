@@ -2,6 +2,44 @@
 
 Ferramenta de edição de vídeo da Divine Medical Spa. Transforma os brutos em 3 versões prontas para postar, aplicando sozinha a marca, o template suave/glamour, o rodízio de fontes e SFX, a trilha original e o revisor de compliance.
 
+## Pedidos precisos e o que o app aprende com você (21/11/2026)
+
+- **Vários pedidos de uma vez, como você fala**: "aos 10 segundos tira o efeito e aos 12 troca o texto por Pele firme"
+  vira dois pedidos, mesmo ditado sem pontuação. Número por extenso vale ("aos dez segundos").
+- **"Mude, troque, melhore"**: "aos 10 segundos teve um elemento, mude" troca o efeito daquele ponto por outro destaque
+  suave (`config/pedidos.yaml > trocas_sem_alvo`). Pedir de novo no mesmo ponto traz outro, nunca um já recusado.
+- **Quando o app não faz, ele diz por quê**: segundo depois do fim do vídeo, texto que o CFM/Anvisa não permite (não
+  entra, e a tela mostra o motivo), nada perto do segundo dito (a tela lista o que existe e onde), faltou o segundo.
+- **Pedido com tempo é só daquele ponto**: "aos 10 segundos tira os efeitos", "no começo tira os efeitos" e "no final
+  tira o efeito" mexem só ali. Só a frase sem tempo ("tira os efeitos", "menos efeitos", "legenda maior") vale para o
+  vídeo todo e vira padrão dos próximos. "Tira os efeitos e deixa só o texto" não toca no texto
+  (`config/pedidos.yaml > manter`). "Aos 10 tira o efeito e coloca um zoom": o segundo pedido vale para o mesmo segundo.
+- **"Melhore" não é "nunca mais use"**: trocar um efeito por "mude, troque, melhore" tira o efeito só daquele ponto
+  daquele vídeo. Só "tira o efeito" conta para o efeito sair dos próximos vídeos (duas vezes).
+- **Texto de tela pedido por escrito**: além do revisor geral, quantidade prometida e prazo de resultado são recusados
+  na hora ("Emagreça 10 kg em 30 dias", "Resultado em 3 sessões"): `config/pedidos.yaml > texto_proibido`. Texto entre
+  aspas chega inteiro ao revisor ("Antes e depois da paciente" é recusado).
+- **O painel não trava mais na segunda tarefa**: a prévia pedida depois de qualquer outra tarefa da mesma sessão ficava
+  sem resposta e os projetos paravam de abrir (trava do painel, `divine_studio/painel.py`). Corrigido. Além disso, o
+  botão da prévia continua à vista enquanto houver mudança não renderizada, projeto ainda abrindo avisa, e erro
+  inesperado de qualquer botão aparece na tela.
+- **Fontes**: "gostei das fontes da versão 2, padroniza" faz da combinação a versão 1 dos próximos vídeos (as outras
+  versões continuam testando alternativas; "testa outras fontes" segue valendo). "Não gostei das fontes da versão 3"
+  troca as fontes dessa versão e tira a combinação do rodízio dos próximos. "Gostei das fontes, mas testa outras" faz as
+  duas coisas. Frase sobre tamanho ou cor da letra, ou "não quero mais testar outras fontes", não mexe no que foi
+  aprendido (`config/pedidos.yaml > fontes.nao_e_combinacao`).
+- **★ O que já aprendi com você**: no cartão "Ideia e pedidos", a lista dos padrões guardados (legenda, ritmo, trilha,
+  fontes, efeitos que não entram mais) com o botão **Esquecer** em cada um. O que é esquecido fica anotado em
+  `projetos/.padroes_aprendidos.json` (`esquecidos`), nada é apagado.
+- **Efeito tirado duas vezes sai de todos os pontos automáticos** (abertura, meio, pausa antes do CTA e troca do segundo
+  zoom), não só do sorteio do meio. Repetir o mesmo pedido antes de gerar a prévia não conta duas vezes.
+- **Vídeo sem fala com a mesma medida do falado**: um zoom por vídeo e mais respiro entre os efeitos automáticos
+  (`config/viral.yaml > equilibrio.vale_sem_fala` e `intervalo_sem_fala_x`). Antes, 35 s sem fala saíam com 12 efeitos
+  e 5 ou 6 zooms. O Vídeo Épico continua denso de propósito.
+- **Edição automática**: cada versão ganha um hook de uma frase diferente (a tentativa repetida na gravação não ocupa
+  duas versões) e a ideia escrita puxa as frases da fala que vão para a tela (`config/roteiros.yaml > fala.peso_ideia`
+  e `gancho_parecido`).
+
 ## Base segura: nada se perde, o painel sempre responde, Parar e tema pela fala (15/11/2026)
 
 - **Projeto que não se perde** (`divine_studio/guardar.py`): o projeto.yaml é gravado por troca atômica (quem lê nunca
