@@ -17,13 +17,17 @@ e desfazer, editor de fotos, exportação mais rápida e o app aprendendo com o 
   pasta, o painel usa a fonte do sistema. Os tokens de design (cores, espaçamentos, raios, sombras, letras e tempos de
   animação) ficam no `:root` de `divine_studio/web/estilo.css`; para telas novas há `.esqueleto` (carregando),
   `.estado-vazio`, `.giro-ouro` e `.botao-discreto`.
-- **Um caminho só, do bruto ao post**: a tela do projeto mostra uma ação principal por vez. Sem bruto, "Escolha o
-  vídeo bruto"; com bruto, "Criar edição"; editando, o andamento com a etapa, a porcentagem real, quantas versões já
-  ficaram prontas e quanto falta (com aviso quando o Mac está lento); pronto, as 3 versões lado a lado com "Aprovar
-  esta" logo abaixo de cada uma; aprovada, "Postar" em um toque. Com erro, um destaque só (Tentar de novo) e uma frase
-  em português simples dizendo o que fazer. O resto continua em "⋯ Mais", sem competir com a ação do momento. No
-  iPhone, o passo a passo fica compacto e vídeo, nome e "Aprovar esta" cabem juntos na tela ao deslizar entre as
-  versões. Tarefa reaberta no meio mostra o nome dela em vez de "tarefa em andamento". Código em `web/fluxo.js`.
+- **Um caminho só, do bruto ao post**: o cartão do topo do projeto mostra uma ação por vez. Sem vídeo, "⬆ Escolher o
+  vídeo"; com vídeo, "✦ Criar edição" (na primeira vez não pergunta nada); editando, a etapa em palavras ("Ouvindo a
+  sua fala", "Gerando as versões: 2 de 4 prontas"), a barra com a porcentagem real e quanto falta, com aviso quando
+  está levando mais que o normal; prontas, as versões lado a lado, cada uma com "✓ Aprovar esta" logo abaixo do vídeo
+  (no iPhone, deslize com o dedo); com a final pronta, "🚀 Postar" copia a legenda e abre o vídeo (folha de
+  compartilhar no iPhone, download no Mac), e depois "✓ Já postei". Do vídeo no projeto até postado eram 6 toques e
+  2 ou 3 janelas de confirmação; agora são 4 toques (a leitura da fala exigida pelo compliance continua). Se algo
+  parar, o cartão diz em português simples o que aconteceu e o que fazer, com "↻ Tentar de novo" e "Ver detalhes".
+  Nada sumiu: o resto fica em "⋯ Mais", no cartão e no topo do projeto. No Estúdio do computador, a aba "Aprovar e
+  postar" abre sozinha quando há algo a fazer. Código em `web/fluxo.js` e `fluxo.css` (estados em
+  `desenharProximoPasso`, no `app.js`).
 - **Corte automático de editor**: o silêncio longo sai, mas cada fala fica com respiro natural antes (0,2 s) e depois
   (0,3 s), e nenhum corte cai no meio de uma palavra. Muletas esticadas ("ahn", "éé", "hummm") e gaguejos ("eu eu
   acho", "o laser o laser", "co- colágeno") saem sem deixar buraco. Errou e repetiu a frase: fica só a última tomada
