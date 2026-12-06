@@ -773,7 +773,8 @@ def _com_dublagem(p, voz, dur: float):
         a = a[: n + alem - i] * db(float(d.get("ganho_db", 0)))
         if i + len(a) > len(out):
             out = np.vstack([out, np.zeros((i + len(a) - len(out), out.shape[1]), np.float32)])
-        out[i:i + len(a)] += a
+        from .audio import bordas_suaves
+        out[i:i + len(a)] += bordas_suaves(a)        # gravação colada sem estalo (fade curtíssimo nas pontas)
     return out
 
 
@@ -787,7 +788,8 @@ def _voz_limpa(p, voz, base: Path, trabalho: Path):
     dubs = [[d.get("arquivo"), d.get("inicio"), d.get("ganho_db"), d.get("fim"), resolver(p, d["arquivo"]).stat().st_mtime]
             for d in (p.get("audio") or {}).get("dublagem") or []]
     chave = {"base": base.stat().st_mtime, "modo": modo, "dublagem": dubs,
-             "original": (p.get("audio") or {}).get("original", True)}
+             "original": (p.get("audio") or {}).get("original", True),
+             "cadeia": "pro1"}                     # cadeia de voz nova (config/audio.yaml): refaz a voz guardada
     if arq.exists() and meta.exists():
         m = json.loads(meta.read_text(encoding="utf-8"))
         if m.get("chave") == chave:

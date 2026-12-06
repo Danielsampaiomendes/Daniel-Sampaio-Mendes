@@ -59,12 +59,28 @@ def test_envelope_ataque_rapido_e_soltura_lenta():
     assert env[int(3.2 * SR)] < 0.1                    # na pausa longa: trilha de volta
 
 
+def test_fala_continua_nao_bombeia_a_trilha():
+    """Quem fala sem pausa (sílabas fortes e fracas): a trilha fica embaixo o tempo todo, sem sobe e desce."""
+    t = np.arange(int(6.0 * SR)) / SR
+    tom = sum(np.sin(2 * np.pi * 150 * k * t) / k for k in range(1, 6))
+    v = tom * (0.1 + 0.9 * np.sin(2 * np.pi * 3 * t) ** 2) * 0.3        # 20 dB entre sílaba fraca e forte
+    env = audio.envelope_fala(np.stack([v, v], 1).astype(np.float32))
+    assert env[int(0.3 * SR):int(5.7 * SR)].min() > 0.9
+
+
 # 2. Equilíbrio: mixagem sem estouro e emendas sem estalo
 
 def test_mix_nunca_passa_do_teto():
     v = _voz_simulada(nivel=1.6)                       # fala gravada estourando
     mix = audio.mixar(6.5, v, [], usar_trilha=True)
     assert np.abs(mix).max() <= 10 ** (-1.0 / 20) + 1e-4
+
+
+def test_comeco_e_fim_do_video_sem_estalo():
+    v = _voz_simulada(dur=2.0, ruido_db=-70)
+    v[:] = 0.4                                         # áudio que começaria e terminaria num degrau
+    mix = audio.mixar(2.0, v, [], usar_trilha=False)
+    assert abs(mix[0, 0]) < 0.01 and abs(mix[-1, 0]) < 0.01
 
 
 def test_sfx_cortado_no_fim_sai_sem_estalo():

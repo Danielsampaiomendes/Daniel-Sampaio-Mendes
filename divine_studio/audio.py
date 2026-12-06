@@ -190,7 +190,8 @@ def envelope_fala(voz: np.ndarray, janela_s: float = 0.25, ataque_s: float | Non
     if len(validos) < 2:
         return np.zeros(n, np.float32)
     ruido, fala = np.percentile(validos, 10), np.percentile(validos, 90)
-    limiar = max(-50.0, ruido + 0.5 * max(fala - ruido, 6.0)) if fala - ruido >= 6 else max(-40.0, fala - 6)
+    # fala contínua (sem pausa, o "ruído" medido ainda é fala): o limiar fica 15 dB abaixo da fala, sem bombear
+    limiar = max(-50.0, min(ruido + 0.5 * (fala - ruido), fala - 15.0)) if fala - ruido >= 6 else max(-40.0, fala - 15)
     pres = np.clip((rms_db - (limiar - 3)) / 6.0, 0, 1)
     # ataque antecipado: máximo dos próximos quadros (olha à frente)
     ka = max(0, int(round(ataque_s / 0.02)))
@@ -242,7 +243,7 @@ def mixar(duracao: float, voz: np.ndarray | None, eventos: list, usar_trilha: bo
         mix += tr * (fade_in * fade_out)[:, None]
     for em, nome, g in eventos:
         colocar(mix, sfx(nome), em, g)
-    return com_teto(mix)
+    return bordas_suaves(com_teto(mix))          # começo e fim do vídeo sem estalo
 
 
 def com_teto(mix: np.ndarray, teto_dbfs: float | None = None) -> np.ndarray:
