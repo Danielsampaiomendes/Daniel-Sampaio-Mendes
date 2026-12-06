@@ -1199,3 +1199,13 @@ body.estudio { --es-fundo: #09090B; --es-painel: #111114; --es-borda: #23222A; -
     transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .atalho:hover, .tipo-edicao:hover, .gal-item:hover .gal-capa, .tipo:hover { transform: none; }
 }
+
+/* Polimento integrado (painel inteiro no Mac e no iPhone) */
+/* com "Mais ferramentas" o menu passa da largura da tela (Mac de 1440 px e iPhone): o botão que volta ao modo simples
+   fica sempre à vista, preso na borda direita do menu */
+.topo nav.menu #b-modo { position: sticky; right: 0; z-index: 1; background: var(--fundo); box-shadow: -16px 0 14px -8px var(--fundo); }
+@media (max-width: 700px) {
+  .topo nav.menu #b-modo { background: #12110F; box-shadow: -16px 0 14px -8px #12110F; }
+  /* "⋯ Mais" do projeto fica à esquerda no celular: o menu abre para a direita, inteiro na tela */
+  .mais-menu { left: 0; right: auto; max-width: calc(100vw - 32px); }
+}
