@@ -251,6 +251,16 @@ def test_nova_edicao_e_soltar_o_bruto(servidor):
         assert e.code == 400 and json.loads(e.read())["erro"]
 
 
+def test_aprovar_storyboard_que_nao_existe_nao_marca_aprovado(servidor):
+    """Percurso pela linha de comando: o storyboard não saiu (fonte faltando), "aprovado" mesmo assim gravava o
+    storyboard como aprovado e mandava exportar a final; o painel mostrava "Storyboard aprovado" sem vídeo final."""
+    st, r = _json(servidor["base"], "/api/storyboard", {"p": NOME, "resposta": "aprovado"})
+    assert st == 400 and "storyboard" in r["erro"], r
+    assert not (servidor["pasta"] / "trabalho" / "storyboard_aprovado.json").exists()
+    st, d = _json(servidor["base"], f"/api/projeto?p={_p()}")
+    assert st == 200 and not d["storyboard_aprovado"] and not d.get("job")
+
+
 def test_criar_projeto_pela_sugestao_da_ia(servidor):
     """Botão "Criar projeto" de uma sugestão em Ideias e IA (ia.js): também caía no UnboundLocalError (erro 500)."""
     st, r = _json(servidor["base"], "/api/ia/criar_projeto",

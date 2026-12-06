@@ -249,6 +249,9 @@ def _achar(sb: dict, codigo: str) -> dict | None:
 def responder(pasta: Path, texto: str, versao: str = "V1") -> dict:
     """Aplica a resposta ao storyboard. Devolve {aprovado, aplicados, nao_entendi, avisos}."""
     if eh_aprovacao(texto):
+        if not ler(pasta, versao) and not versoes_com_storyboard(pasta):
+            # sem quadros (o storyboard não saiu): aprovar marcava "Storyboard aprovado" e exportava às cegas
+            raise ValueError("gere o storyboard primeiro: ainda não há quadros para aprovar")
         (pasta / "trabalho").mkdir(exist_ok=True)
         (pasta / "trabalho" / "storyboard_aprovado.json").write_text(json.dumps(
             {"versao": versao, "em": time.strftime("%Y-%m-%d %H:%M")}), encoding="utf-8")
