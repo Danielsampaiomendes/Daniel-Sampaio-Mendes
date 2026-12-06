@@ -899,12 +899,9 @@ def _blocos_legenda(pasta: Path, d: dict) -> list:
     if not arq.exists():
         return []
     try:
-        from .legendas import aplicar_correcoes, blocos, _cfg as cfg_leg
-        pal = aplicar_correcoes(json.loads(arq.read_text(encoding="utf-8")), d.get("correcoes"))
-        c = cfg_leg(d)
-        gs = blocos(pal, int(c.get("max_palavras", 4)), int(c.get("max_caracteres", 24)), float(c.get("pausa_quebra_s", 0.35)))
-        return [{"inicio": round(g[0]["inicio"], 2), "fim": round(g[-1]["fim"], 2),
-                 "texto": " ".join(w["texto"] for w in g)} for g in gs if g]
+        from .legendas import blocos_da_fala    # mesmos blocos do vídeo: fala limpa, dicionário da marca e 2 linhas
+        return [{"inicio": round(b["inicio"], 2), "fim": round(b["fim"], 2), "texto": b["texto"]}
+                for b in blocos_da_fala(d, json.loads(arq.read_text(encoding="utf-8")))]
     except Exception:
         return []
 

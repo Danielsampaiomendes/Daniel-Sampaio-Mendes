@@ -14,7 +14,11 @@ estilos:
   glass:
     nome: "Glass Glow (padrão Divine)"
     descricao: "Liquid Glass do portfólio: legenda em placa de vidro com a palavra-chave dourada, títulos nas duplas Vogue, Coroa e Revista, efeitos suaves e cor original da gravação."
-    legendas: {caixa: fundo, caixa_opacidade: 0.5, glow: dourado, cor_chave: dourado}
+    legendas: {caixa: fundo, caixa_opacidade: 0.5, glow: dourado, cor_chave: dourado,
+               # legenda nível CapCut (06/12/2026): PALAVRA-CHAVE em Poppins Bold dourada em caixa alta; a palavra
+               # falada acende (as outras ficam em 62%) sem mudar de tamanho, então o bloco não treme
+               fonte_chave: "Poppins-Bold.ttf", caixa_alta_chave: true, peso_chave: null, escala_chave: 1.0,
+               escala_falada: 1.0, opacidade_outras: 0.62}
     fontes: [Vogue, Coroa, Revista]        # uma dupla por versão (caixa alta + cursiva fina, no máximo 2 fontes)
 
   editorial:

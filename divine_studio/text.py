@@ -104,6 +104,8 @@ def parse(texto: str) -> list:
 
 
 def _texto(s: str, e: Estilo) -> str:
+    # espaço que não quebra (legenda: "Dr. Daniel", "30 minutos") é desenhado e medido como espaço comum
+    s = s.replace(" ", " ")
     return s.upper() if e.caixa_alta else s
 
 

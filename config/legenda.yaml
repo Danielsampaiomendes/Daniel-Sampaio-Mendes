@@ -34,3 +34,61 @@ objetivos:
   salvar:   {cta_tela: "Salva para lembrar antes da próxima sessão.", cta_legenda: "Salva este post para lembrar antes da sua próxima sessão."}
   comentar: {cta_tela: "Me conta: você já passou por isso?", cta_legenda: "Me conta aqui embaixo: você já passou por isso?"}
   seguir:   {cta_tela: "Segue para ver o protocolo completo.", cta_legenda: "Segue a Divine para ver o protocolo completo."}
+
+# ---------------------------------------------------------------------------------------------------------------
+# Legenda da FALA na tela (nível CapCut). O estilo visual (fonte, tamanho, caixa, glow) fica em
+# config/preferencias.yaml > legendas e em config/estilos.yaml; aqui ficam as REGRAS do texto (divine_studio/legendas.py).
+fala:
+  # 1. Quebra de linha: no máximo 2 linhas equilibradas; o limite de letras por linha sai da largura útil da tela
+  linhas_max: 2
+  caracteres_linha_min: 12
+  caracteres_linha_max: 26
+  amostra_largura: "tratamento da pele com colágeno e laser"   # mede a largura média da letra na fonte real
+  penalidade_conectivo_fim: 6        # linha de cima não termina em "de", "da", "que"...
+  bonus_pontuacao: 4                 # prefere quebrar depois de vírgula ou ponto
+  # nunca separar (viram um bloco só, com espaço que não quebra)
+  abreviacoes: ["Dr.", "Dra.", "Sr.", "Sra.", "Av.", "Prof.", "Profa."]
+  unidades: [kg, quilo, quilos, g, gramas, mg, ml, cm, centímetros, mm, "%", por cento, anos, meses, dias, semanas,
+    horas, minutos, segundos, sessão, sessões, vezes, reais, mil, graus, joules, watts, pontos]
+  # 2. Tempo de leitura e sem piscar
+  caracteres_por_segundo: 17         # tempo mínimo de leitura do bloco (padrão de legenda profissional em PT-BR)
+  minimo_s: 0.8                      # nenhum bloco fica menos que isso na tela (se a fala deixar espaço)
+  buraco_min_s: 0.15                 # buraco menor que isso entre dois blocos vira emenda (a placa não pisca)
+  juntar_bloco_curto_s: 0.45         # bloco falado em menos que isso junta com o seguinte (se couber em 2 linhas)
+  # 3. Limpeza da fala (só na legenda; o áudio fica como foi gravado)
+  muletas: ["né", "ahn", "ãh", "ãhn", "hã", "éé", "ééé", "eee", "ehh", "hum", "humm", "hmm", "uhm", "uh", "ãã"]
+  muleta_tipo:                       # "tipo" só sai quando é muleta ("tipo, assim"), nunca em "o tipo de pele"
+    manter_depois: [de, da, do, das, dos]
+    manter_antes: [o, um, esse, este, qual, cada, outro, mesmo, seu, sua, meu, minha, nosso, nossa, que, todo, novo]
+  repeticao_enfatica: [muito, bem, não, nunca, sim, mais, super, tão, nada, tudo]   # "muito muito" pode ficar
+  mostrar_pontuacao: ["?", "!"]      # vírgula e ponto somem da tela (estilo CapCut); pergunta e exclamação ficam
+  maiuscula_inicio_frase: true
+  # 4. Dicionário da marca: grafia certa -> jeitos que a transcrição escreve (nome de várias palavras nunca quebra)
+  dicionario:
+    marcas:
+      "Divine Medical Spa": [divine medical spa, divaine medical spa, devine medical spa]
+      "Divine": [divine, divaine, devine, divaini, daivine]
+      "Dr. Daniel Mendes": [doutor daniel mendes, dr daniel mendes, doutor daniel sampaio mendes, dr daniel sampaio mendes]
+      "Dr. Daniel": [doutor daniel, dr daniel]
+      "Av. Paulista": [avenida paulista, av paulista]
+    tecnologias:                     # também podem ser a palavra-chave dourada do bloco
+      "Endolaser": [endolaser, endo laser, endo lazer, endolazer, endo laiser]
+      "Laser CO2": [laser co2, laser co 2, laser cê o dois, laser c o 2, laser co dois, lazer co2]
+      "laser de CO2": [laser de co2, laser de co 2, laser de cê o dois, laser de co dois, lazer de co2]   # fiel à fala, sem quebrar
+      "CO2": [co2, co 2, cê o dois, c o 2, co dois, ceo dois]
+      "HIPRO": [hipro, hi pro, high pro, rai pro, raipro, hai pro, haipro]
+      "CMSlim": [cmslim, cm slim, c m slim, cê eme slim, ce eme slim, cmslin, cm slin, cê m slim]
+      "Bumbum Up": [bumbum up, bum bum up, bumbumup, bumbum ap, bumbum app]
+      "Microagulhamento": [microagulhamento, micro agulhamento]
+      "Pellets": [pellets, pelets, péletes]
+      "Spa Pedras Quentes": [spa pedras quentes, spa de pedras quentes]
+  # 5. Palavra falada acesa + PALAVRA-CHAVE dourada (padrão Glass Glow) com entrada sutil
+  chave_tecnologias: true            # nome de tecnologia do dicionário pode ser a palavra dourada do bloco
+  chave_acesa_escala: 1.0            # a palavra-chave falada cresce isso (1.0 = não mexe no tamanho, sem tremer)
+  entrada:
+    tipo: subir                      # subir (fade + sobe de leve) | fade | nenhuma
+    duracao_s: 0.14
+    deslize_px: 10
+    saida_s: 0.12
+  # 6. Posição: sempre fora das zonas mortas do Reels (topo e base de config/identidade.yaml e área segura da marca)
+  zona_morta_reels: {topo: 250, base: 380}   # vale o maior entre isto, identidade.yaml e marca.yaml > area_segura
