@@ -821,6 +821,29 @@ def _cortes(projeto: dict) -> list:
     return [c.get("inicio_base", 0) for c in json.loads(arq.read_text(encoding="utf-8")).get("clipes") or []]
 
 
+def _cortes_com_salto(projeto: dict) -> list:
+    """(instante do corte, segundos do bruto que o corte pulou) para o ritmo: troca de bruto ou volta no tempo conta
+    como salto infinito (troca de tomada); corte de muleta ou gaguejo no meio da frase pula menos de 1 s."""
+    import json
+    arq = projeto.get("_pasta") and projeto["_pasta"] / "trabalho" / "base.json"
+    if not arq or not arq.exists():
+        return []
+    clipes = json.loads(arq.read_text(encoding="utf-8")).get("clipes") or []
+    out = []
+    for a, b in zip(clipes, clipes[1:]):
+        t = float(b.get("inicio_base", 0) or 0)
+        if t <= 0.5:
+            continue
+        salto = float("inf")
+        if a.get("arquivo") == b.get("arquivo"):
+            fim_a = float(a.get("inicio", 0) or 0) + float(a.get("duracao", 0) or 0) * float(a.get("velocidade", 1) or 1)
+            pulo = float(b.get("inicio", 0) or 0) - fim_a
+            if pulo >= -0.05:                    # trecho seguinte do mesmo bruto (o corte limpo tirou só o meio)
+                salto = max(0.0, pulo)
+        out.append((t, salto))
+    return out
+
+
 def aplicar(plano, projeto: dict, versao: dict, combo: dict, W: int, H: int, fps: int = 30) -> None:
     from . import ritmo
     k_man = 0                                   # de onde veio cada efeito (o storyboard muda o lugar certo)
@@ -841,7 +864,7 @@ def aplicar(plano, projeto: dict, versao: dict, combo: dict, W: int, H: int, fps
         intensidade = float(cam) if isinstance(cam, (int, float)) and not isinstance(cam, bool) else 0.0
     if intensidade > 0:
         plano.efeitos_quadro.insert(0, _e3d.camera_continua(plano.inicio_fechamento, cortes, intensidade))
-    automaticos = ritmo.planejar(projeto, versao, plano.inicio_fechamento, cortes)
+    automaticos = ritmo.planejar(projeto, versao, plano.inicio_fechamento, _cortes_com_salto(projeto) or cortes)
     if automaticos:
         print(f"  ritmo {ritmo.modo(projeto, versao)}: {len(automaticos)} efeito(s) automático(s) "
               f"({', '.join(e['tipo'] for e in automaticos)})")

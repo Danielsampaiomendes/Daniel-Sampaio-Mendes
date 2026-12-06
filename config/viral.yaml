@@ -46,6 +46,7 @@ modos:
     nos_cortes: [{tipo: chicote, duracao: 0.4, som: whoosh_rapido}, {tipo: zoom_blur, duracao: 0.4, som: whoosh_rapido},
                  {tipo: flash, duracao: 0.3, cor: dourado, som: flash_brilho}, {tipo: giro, duracao: 0.5, som: zap_suave},
                  {tipo: glitch_rgb, duracao: 0.35, som: glitch_digital}]
+    nos_cortes_minimo_s: 1.0          # corte que pulou menos de 1 s do bruto (muleta, gaguejo) fica seco, sem whoosh
     meio: [dolly_zoom, cartao_3d, congelar, luz_dourada, zoom_digital, parallax, foco_lente, chicote,
            zoom_batida, tremor, glitch_rgb, cor_volta, zoom_blur, flash]
     antes_do_cta: {tipo: congelar, duracao: 1.6, zoom: 1.18, som: impacto_grave_suave}

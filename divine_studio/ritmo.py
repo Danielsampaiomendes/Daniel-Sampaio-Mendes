@@ -156,7 +156,12 @@ def planejar(projeto: dict, versao: dict, fim: float, cortes: list | None = None
     # cortes entre takes: transição em chicote (épico)
     trans = list(cfg.get("nos_cortes") or [])
     rnd.shuffle(trans)
-    for k, c in enumerate(cortes or []):                      # uma transição por corte, alternando os tipos
+    # corte que só tirou uma muleta, um gaguejo ou um respiro no meio da frase fica seco: transição com whoosh só na
+    # troca de tomada (outro bruto, frase refeita ou pausa longa tirada). Corte sem essa medida conta como troca.
+    minimo_salto = float(cfg.get("nos_cortes_minimo_s", 0) or 0)
+    cortes = [c if isinstance(c, (tuple, list)) else (c, float("inf")) for c in (cortes or [])]
+    cortes = [float(t) for t, salto in cortes if salto is None or float(salto) >= minimo_salto]
+    for k, c in enumerate(cortes):                            # uma transição por corte, alternando os tipos
         if trans:
             ef = dict(trans[k % len(trans)])
             por(ef, max(0.0, c - float(ef.get("duracao", 0.4)) / 2))
