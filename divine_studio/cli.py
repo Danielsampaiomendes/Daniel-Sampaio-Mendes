@@ -1069,7 +1069,19 @@ def cmd_auto(a):
     chave = auto.tema_do_projeto({"titulo": novo.get("titulo"), "ideia": novo.get("ideia")}, palavras or None)
     novo = auto.aplicar_tema(novo, chave)
     (p["_pasta"] / "trabalho" / "versao_ia.json").unlink(missing_ok=True)   # edição nova: a aposta IA é refeita
+    try:                                       # o que ele mudou à mão em 2 vídeos já sai feito neste
+        from . import aprende_edicoes
+        ja_ed = aprende_edicoes.aplicar(novo, p)
+        if ja_ed:
+            print("• Aprendido com as suas edições: " + "; ".join(ja_ed))
+    except Exception as e:
+        print(f"  aviso: aprendizado pelas edições indisponível ({e})")
     arq = auto.salvar(p, novo)
+    try:                                       # retrato do plano: na aprovação, o app vê o que você mudou à mão
+        from . import aprende_edicoes
+        aprende_edicoes.guardar_retrato(p["_pasta"], novo)
+    except Exception as e:
+        print(f"  aviso: retrato do plano automático não guardado ({e})")
     print(f"• Tema reconhecido: {chave} · template {novo['template']} · {len(novo['clipes'])} clipe(s) · "
           f"{len(novo['mensagens'])} mensagem(ns) · {len(novo['versoes'])} versão(ões)")
     print(f"Projeto montado em {arq.relative_to(ROOT)}")

@@ -118,6 +118,27 @@ def do_aprendizado(projeto: dict) -> list:
     return out
 
 
+def das_edicoes(nome: str) -> list:
+    """O que você mudou à mão neste vídeo (aprende_edicoes.py): o que já virou padrão e o que falta repetir."""
+    try:
+        from . import aprende_edicoes
+        r = aprende_edicoes.do_projeto(nome)
+    except Exception:
+        return []
+    out = []
+    if r["aprendidos"]:
+        out.append({"tipo": "aprendizado", "forca": 3, "titulo": "Aprendi com as suas mudanças à mão",
+                    "texto": "Já vale na próxima edição automática: " + "; ".join(r["aprendidos"][:4])
+                             + ". Mudou de ideia? Toque em Esquecer em ★ O que já aprendi com você."})
+    faltam = [m for m in r["aprendendo"] if m.get("faltam")]
+    if faltam:
+        n = min(m["faltam"] for m in faltam)
+        out.append({"tipo": "aprendizado", "forca": 2, "titulo": "Estou aprendendo com o que você mudou",
+                    "texto": "Neste vídeo você mudou à mão: " + "; ".join(m["texto"] for m in faltam[:4])
+                             + f". Fazendo o mesmo em mais {n} vídeo{'s' if n > 1 else ''}, vira padrão dos próximos."})
+    return out
+
+
 def do_higgsfield(nome: str) -> list:
     """Análise de viralidade do Higgsfield (quando você pediu e o Claude trouxe o resultado)."""
     try:
@@ -145,7 +166,7 @@ def gerar(pasta: Path, nome: str = "") -> dict:
     d = yaml.safe_load((pasta / "projeto.yaml").read_text(encoding="utf-8")) or {}
     d["_pasta"] = pasta
     nome = nome or pasta.name
-    itens = do_higgsfield(nome) + da_fala(_fala(pasta)) + do_aprendizado(d)
+    itens = do_higgsfield(nome) + da_fala(_fala(pasta)) + do_aprendizado(d) + das_edicoes(pasta.name)
     vistos, out = set(), []
     for s in sorted(itens, key=lambda s: -s["forca"]):
         if s["titulo"] not in vistos:
