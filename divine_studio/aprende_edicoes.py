@@ -91,7 +91,8 @@ def _nome_efeito(tipo: str) -> str:
 
 def comparar(plano: dict, final: dict, fontes_do_plano: str | None = None) -> list:
     """Lista das mudanças feitas à mão entre o plano automático e o projeto final. Cada uma tem `chave` (a mesma
-    mudança em outro vídeo tem a mesma chave), `tipo`, `valor` e `texto` (a frase para a tela)."""
+    mudança em outro vídeo tem a mesma chave), `tipo`, `valor` e `texto` (a frase para a tela).
+    `fontes_do_plano`: a combinação que o app usou na V1 quando o plano não fixa uma (quem souber, passa)."""
     c = cfg()
     out = []
     nomes = load("pedidos").get("nomes_dos_campos") or {}
@@ -108,8 +109,10 @@ def comparar(plano: dict, final: dict, fontes_do_plano: str | None = None) -> li
         out.append({"chave": f"campo:{campo}:{sentido}", "tipo": "campo", "campo": campo, "valor": float(novo),
                     "de": velho, "texto": f"{nomes.get(campo, campo)}: de {velho:g} para {float(novo):g}"})
     # ritmo, efeitos automáticos, trilha e sons: vale o valor novo
-    for campo in c.get("escolhas") or []:
+    escolhas = c.get("escolhas") or {}
+    for campo, padrao in (escolhas.items() if isinstance(escolhas, dict) else ((x, None) for x in escolhas)):
         novo, velho = _valor(final, campo), _valor(plano, campo)
+        velho = padrao if velho is None else velho
         if novo is None or novo == velho or isinstance(novo, (dict, list)):
             continue
         out.append({"chave": f"campo:{campo}={json.dumps(novo, ensure_ascii=False)}", "tipo": "campo",
@@ -261,11 +264,14 @@ def registrar(pasta: Path, final: dict | None = None) -> dict:
         return {"mudancas": [], "novos_padroes": []}
     if final is None:
         final = yaml.safe_load((pasta / "projeto.yaml").read_text(encoding="utf-8")) or {}
-    fontes_rod = None
-    with contextlib.suppress(OSError, ValueError, AttributeError):
-        fontes_rod = (json.loads((pasta / "trabalho" / "rodizio_escolhido.json").read_text(encoding="utf-8"))
-                      .get("V1") or {}).get("fontes")
-    mudancas = comparar(plano, final, fontes_rod)
+    # hook sorteado pelo app (hook: auto) e gravado depois no projeto não é troca à mão
+    with contextlib.suppress(OSError, ValueError, AttributeError, TypeError):
+        sorteado = json.loads((pasta / "trabalho" / "hooks_sorteados.json").read_text(encoding="utf-8")).get("V1")
+        v1_plano = _v1(plano)
+        if sorteado and v1_plano and not v1_plano.get("hook_id") and _v1(final).get("hook_id") == sorteado:
+            v1_plano["hook_id"] = sorteado
+    # fontes: vale a escolha explícita da V1 (o rodízio guardado já foi refeito com ela na final)
+    mudancas = comparar(plano, final)
     nome = pasta.name
     novos = []
     with _trava():
@@ -289,6 +295,22 @@ def registrar(pasta: Path, final: dict | None = None) -> dict:
                 novos.append(frase)
         _gravar(d)
     return {"mudancas": mudancas, "novos_padroes": novos}
+
+
+def do_projeto(nome: str) -> dict:
+    """Deste vídeo: o que virou padrão por causa dele e o que ainda está aprendendo (falta repetir)."""
+    d, n = _ler(), _vira_padrao_em()
+    reg = d["projetos"].get(nome) or {}
+    aprendidos, aprendendo = [], []
+    for m in reg.get("mudancas") or []:
+        prom = d["promovidos"].get(m["chave"]) or {}
+        if nome in (prom.get("projetos") or []):
+            aprendidos.append(prom.get("padrao") or m["texto"])
+            continue
+        vezes = sum(1 for p, r in d["projetos"].items() if p not in (prom.get("projetos") or [])
+                    and any(x.get("chave") == m["chave"] for x in r.get("mudancas") or []))
+        aprendendo.append({**m, "faltam": max(0, n - vezes)})
+    return {"aprendidos": aprendidos, "aprendendo": aprendendo}
 
 
 def observadas() -> list:

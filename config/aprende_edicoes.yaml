@@ -13,13 +13,20 @@ numeros:
   legendas.tamanho: {tolerancia: 2, base: 58, min: 40, max: 84, casas: 0}
   audio.volume_trilha_db: {tolerancia: 1.5, base: -18, min: -40, max: -6, casas: 1}
 
-# Escolhas: a mudança é o valor novo (ritmo calmo duas vezes = padrão calmo).
-escolhas: [ritmo, ritmo_fixo, audio.trilha, sfx_automaticos]
+# Escolhas: a mudança é o valor novo (ritmo calmo duas vezes = padrão calmo). Ao lado, o valor que o vídeo usa
+# quando o plano não diz nada (o mesmo valor escrito à mão não é mudança).
+escolhas:
+  ritmo: viral
+  ritmo_fixo: false
+  audio.trilha: true
+  sfx_automaticos: true
 
 # Efeito tirado ou trocado por outro: conta por tipo, uma vez por vídeo. Trocado = outro efeito no mesmo ponto,
 # até esta distância em segundos.
 troca_raio_s: 0.8
 
+# Fontes: a combinação escolhida à mão para a versão 1 (no Estúdio ou no storyboard) repetida vira a fonte padrão
+# da versão 1 (a mesma de "gostei das fontes, padroniza").
 # Hook da versão 1 trocado por um do banco: o TIPO do hook escolhido (curiosidade, negativo, positivo) repetido
 # vira o tipo de hook da versão 1 dos próximos vídeos (só quando a versão 1 usa hook do banco, nunca a frase da fala).
 hook_tipo: true

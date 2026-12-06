@@ -189,3 +189,27 @@ def test_sem_retrato_nada_e_comparado_e_aprovar_nunca_quebra(casa):
 
 def test_os_testes_nao_tocam_no_que_o_app_observou_de_verdade():
     assert aprende_edicoes._arq().parent != aprendizado.PROJETOS
+
+
+def test_sugestoes_mostram_o_que_esta_aprendendo_e_o_que_aprendeu(casa):
+    from divine_studio import sugestoes
+    for nome in ("2026-12-01_s1", "2026-12-02_s2"):
+        pasta = casa / nome
+        aprende_edicoes.guardar_retrato(pasta, {"legendas": {"ativo": True, "posicao": 0.66}})
+        aprende_edicoes.registrar(pasta, {"legendas": {"ativo": True, "posicao": 0.6}})
+        s = {x["titulo"]: x["texto"] for x in sugestoes.das_edicoes(nome)}
+        if nome.endswith("s1"):
+            assert "mais 1 vídeo" in s["Estou aprendendo com o que você mudou"]
+        else:
+            assert "0.6" in s["Aprendi com as suas mudanças à mão"]
+        assert all("—" not in t and "–" not in t for t in s.values())
+    assert pedidos.padroes()["campos"]["legendas.posicao"] == 0.6
+
+
+def test_hook_sorteado_pelo_app_nao_conta_como_troca(casa):
+    pasta = casa / "2026-12-01_sorteio"
+    aprende_edicoes.guardar_retrato(pasta, {"versoes": [{"nome": "V1", "hook": "auto"}]})
+    (pasta / "trabalho" / "hooks_sorteados.json").write_text(json.dumps({"V1": "A-H18"}), encoding="utf-8")
+    assert aprende_edicoes.registrar(pasta, {"versoes": [{"nome": "V1", "hook_id": "A-H18"}]})["mudancas"] == []
+    m = aprende_edicoes.registrar(pasta, {"versoes": [{"nome": "V1", "hook_id": "A-H17"}]})["mudancas"]
+    assert [x["tipo"] for x in m] == ["hook"]
