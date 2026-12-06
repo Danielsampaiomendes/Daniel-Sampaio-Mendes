@@ -48,8 +48,8 @@
   .proximo-passo .pp-postar-acoes { align-items: stretch; }
 }
 
-/* enquanto a tarefa roda, o andamento é a única coisa em destaque (os pedidos continuam ali, só sem competir) */
-body.simples #proximo-passo[data-estado="gerando"] ~ #ip .ip-botoes .dourado { background: var(--painel2); color: var(--texto); border-color: var(--linha); font-weight: 400; }
+/* um destaque por estado: o botão dourado é o do cartão de cima; os de Ideia e pedidos continuam ali, só sem competir */
+body.simples #proximo-passo[data-estado] ~ #ip .ip-botoes .dourado { background: var(--painel2); color: var(--texto); border-color: var(--linha); font-weight: 400; }
 
 /* iPhone: o passo a passo vira uma linha de bolinhas (só o passo de agora com nome) e a ação do momento sobe na tela */
 @media (max-width: 700px) {
