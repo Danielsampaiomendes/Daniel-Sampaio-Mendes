@@ -219,3 +219,23 @@ def test_hook_nao_come_o_comeco_da_palavra_marcada_tarde(tmp_path):
     resp = corte._cfg()["gancho"]["respiro_inicio_s"]
     assert clipes[0]["inicio"] == pytest.approx(1.0 - resp, abs=0.02)
     assert corte.inicio_pelo_som(tmp_path / "bruto" / "oi.mp4", 2.5) is None      # voz contínua: não mexe
+
+
+def test_gaguejo_de_duas_palavras_sai():
+    pal = _pal("o laser o laser de CO2 trabalha por dentro")
+    fora = corte.marcar_remocoes(pal)
+    assert sorted(fora) == [0, 1] and set(fora.values()) == {"gaguejo"}
+
+
+def test_pausa_no_meio_da_tomada_nova_nao_a_faz_parecer_largada():
+    pal = _pal("O laser de CO2 ele") + _pal("O laser", inicio=2.0) + \
+        _pal("de CO2 trabalha por dentro.", inicio=3.4)            # pausa de 0,85 s no meio da tomada nova
+    fora = corte.marcar_remocoes(pal)
+    assert sorted(fora) == [0, 1, 2, 3, 4]
+
+
+def test_hook_de_uma_palavra_nao_volta_a_pausa():
+    pal = _pal("Atenção!", inicio=0.5) + _pal("Pouca gente sabe disso.", inicio=1.25)   # pausa de 0,5 s
+    segs = corte.segmentos(pal, {}, 0, 4, gancho=True)
+    assert len(segs) == 2
+    _nenhuma_palavra_cortada_no_meio(pal, {}, segs)

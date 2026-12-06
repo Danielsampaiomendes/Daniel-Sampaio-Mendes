@@ -106,7 +106,7 @@ def _tomadas_repetidas(palavras: list, norm: list, fora: dict, cfg: dict) -> Non
             if any(_fim_de_frase(t) for t in a_txt[:-1]):
                 break                     # já havia uma frase inteira antes: é outra frase, não outra tomada
             a, b = seq[i:j], seq[j:j + (j - i)]
-            fim_b = _fim_da_tomada(palavras, vivos, j, pausa_frase)
+            fim_b = _fim_da_tomada(palavras, vivos, min(j + k_min - 1, len(vivos) - 1), pausa_frase)
             nova = seq[j:fim_b + 1]
             if len(nova) < boa * len(a) and nova[:-1] == a[:len(nova) - 1]:
                 # a nova tomada foi largada no meio ("...da pele. O laser de [pausa]"): fica a anterior, que estava boa
@@ -164,6 +164,17 @@ def _gaguejos(palavras: list, norm: list, fora: dict, cfg: dict) -> None:
             continue                      # "...é. É muito bom": são duas frases, não gaguejo
         if t.endswith("-") or (norm[a] == norm[b] and norm[a] not in manter):
             fora[a] = "gaguejo"
+    # duas palavras repetidas coladas ("o laser o laser de CO2"): sai o primeiro par
+    vivos = [i for i in range(len(norm)) if i not in fora and norm[i]]
+    for k in range(len(vivos) - 3):
+        w = vivos[k:k + 4]
+        if any(x in fora for x in w):
+            continue
+        par1, par2 = [norm[x] for x in w[:2]], [norm[x] for x in w[2:]]
+        if par1 != par2 or set(par1) <= manter or any(_fim_de_frase(palavras[x]["texto"]) for x in w[:2]):
+            continue
+        if all(_gap(palavras[x], palavras[y]) <= gap_max for x, y in zip(w, w[1:])):
+            fora[w[0]] = fora[w[1]] = "gaguejo"
 
 
 def _marcar_frases(palavras: list, norm: list, fora: dict, frases: list, motivo: str | None) -> None:
@@ -279,9 +290,10 @@ def segmentos(palavras: list, fora: dict, inicio: float, fim: float, gancho: boo
             if a2 <= b and not no_meio:
                 continue                                # o respiro dos dois lados já cobre a pausa: não corta
             segs.append((a, b))
-            motivos_meio.append(no_meio)
+            # o corte do hook não volta na junção de trechos curtos (é ele que faz a fala entrar direto)
+            motivos_meio.append(no_meio or (["gancho"] if no_gancho else []))
             acum += b - a
-            a = a2
+            a = max(a2, b)                              # tempos encavalados na transcrição: nunca repete áudio
     segs.append((a, depois_de(mantidas[-1], depois)))
 
     # junta trechos curtos demais com o vizinho (corte em cima de corte fica nervoso), mas só quando o que foi
