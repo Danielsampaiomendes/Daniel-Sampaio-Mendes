@@ -19,6 +19,7 @@ import json
 import os
 import re
 import shutil
+import threading
 import time
 from pathlib import Path
 
@@ -30,6 +31,7 @@ from .config import ROOT, load, slug
 EXT = (".jpg", ".jpeg", ".png", ".webp")
 AJUSTES = ("exposicao", "contraste", "saturacao", "temperatura", "nitidez", "vinheta")
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,120}$")
+_TRAVA = threading.Lock()
 
 
 def cfg() -> dict:
@@ -353,18 +355,20 @@ def ler(id_: str) -> dict:
 
 
 def salvar(id_: str, mudancas: dict) -> dict:
-    """Guarda a edição (troca atômica). Só os campos conhecidos entram."""
-    ed = ler(id_)
-    for k in ("foco", "recortes", "ajustes", "texto", "logo", "antes_depois", "formato"):
-        if k in mudancas:
-            ed[k] = mudancas[k]
-    if "ajustes" in ed:
-        ed["ajustes"] = ajustes_limpos(ed["ajustes"])
-    p = pasta_da(id_)
-    tmp = p / ".edicao.json.tmp"
-    tmp.write_text(json.dumps({k: v for k, v in ed.items() if k != "id"}, ensure_ascii=False, indent=1),
-                   encoding="utf-8")
-    os.replace(tmp, p / "edicao.json")
+    """Guarda a edição (troca atômica, um pedido de cada vez: o painel atende vários ao mesmo tempo).
+    Só os campos conhecidos entram."""
+    with _TRAVA:
+        ed = ler(id_)
+        for k in ("foco", "recortes", "ajustes", "texto", "logo", "antes_depois", "formato"):
+            if k in mudancas:
+                ed[k] = mudancas[k]
+        if "ajustes" in ed:
+            ed["ajustes"] = ajustes_limpos(ed["ajustes"])
+        p = pasta_da(id_)
+        tmp = p / f".edicao.{os.getpid()}.{threading.get_ident()}.tmp"
+        tmp.write_text(json.dumps({k: v for k, v in ed.items() if k != "id"}, ensure_ascii=False, indent=1),
+                       encoding="utf-8")
+        os.replace(tmp, p / "edicao.json")
     return ed
 
 
@@ -537,3 +541,52 @@ def config_tela() -> dict:
     c = cfg()
     return {"formatos": c["formatos"], "ajustes": c["ajustes"], "texto": c.get("texto") or {},
             "logo": c.get("logo") or {}, "antes_depois": (c.get("antes_depois") or {}).get("mensagem", "")}
+
+
+# ---------------------------------------------------------------- rotas do painel (painel.py chama estas duas)
+
+WEB = Path(__file__).resolve().parent / "web"
+
+
+def _fmt(fmt) -> str:
+    return fmt if fmt in formatos() else next(iter(formatos()))
+
+
+def rota_get(h, caminho: str, q: dict):
+    """GET da tela Editar foto. `h` é o pedido do painel (usa _json, _bytes e _arquivo dele)."""
+    if caminho in ("/imagem.js", "/imagem.css"):
+        return h._arquivo(WEB / caminho.lstrip("/"))
+    if caminho == "/api/imagem/config":
+        return h._json({**config_tela(), "recentes": recentes()})
+    if caminho == "/api/imagem/estado":
+        return h._json(estado(q["id"]))
+    if caminho == "/imagem/foto.jpg":
+        return h._bytes(foto_previa(q["id"], min(int(q.get("w", 1400)), 2400)), "image/jpeg")
+    if caminho == "/imagem/camada.png":
+        return h._bytes(camada_png(q["id"], _fmt(q.get("fmt")), min(int(q.get("w", 540)), 1080)), "image/png")
+    if caminho == "/imagem/render.jpg":
+        return h._bytes(render_jpg(q["id"], _fmt(q.get("fmt")), min(int(q.get("w", 720)), 1080)), "image/jpeg")
+    if caminho == "/imagem/arquivo":
+        return h._arquivo(arquivo_exportado(q["id"], q["f"]))
+    return h._erro("não encontrado", 404)
+
+
+def rota_post(h, caminho: str, q: dict):
+    if caminho == "/api/imagem/enviar":                  # corpo = a foto (do Mac ou do iPhone)
+        from urllib.parse import unquote
+        return h._json(receber(unquote(q.get("nome", "foto.jpg")), h.rfile, int(h.headers.get("Content-Length") or 0)))
+    dados = json.loads(h._corpo() or b"{}")
+    if caminho == "/api/imagem/acervo":
+        return h._json(do_acervo(str(dados.get("f") or "")))
+    if caminho == "/api/imagem/salvar":
+        ed = salvar(dados["id"], dados)
+        return h._json({"edicao": ed, "revisao": checar_texto(ed)})
+    if caminho == "/api/imagem/auto":                   # ✦ Auto no recorte do formato que está na tela
+        ed = ler(dados["id"])
+        fmt = _fmt(dados.get("fmt"))
+        foco, zoom = recorte_do_formato(ed, fmt)
+        aj = auto(recortar(abrir_original(dados["id"]), fmt, foco, zoom))
+        return h._json({"edicao": salvar(dados["id"], {"ajustes": aj}), "ajustes": aj})
+    if caminho == "/api/imagem/exportar":
+        return h._json(exportar(dados["id"], dados.get("formatos") or None))
+    return h._erro("não encontrado", 404)

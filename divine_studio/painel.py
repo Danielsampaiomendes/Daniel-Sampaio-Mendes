@@ -1503,6 +1503,9 @@ class Painel(BaseHTTPRequestHandler):
         try:
             if u.path in ("/", "/index.html"):
                 return self._arquivo(WEB / "index.html")
+            if u.path in ("/imagem.js", "/imagem.css") or u.path.startswith(("/api/imagem/", "/imagem/")):   # Editar foto
+                from .imagem import rota_get as imagem_get
+                return imagem_get(self, u.path, q)
             if u.path in ("/app.js", "/editor.js", "/carrossel.js", "/telas.js", "/ia.js", "/biblioteca.js", "/storyboard.js", "/lab.js", "/estudio.js", "/estilo.css", "/logo.jpg", "/icone-64.png", "/icone-180.png",
                           "/manifest.json"):
                 return self._arquivo(WEB / u.path.lstrip("/"))
@@ -1892,6 +1895,9 @@ class Painel(BaseHTTPRequestHandler):
                 n = int(self.headers.get("Content-Length") or 0)
                 f = salvar_bib(q["cat"], unquote(q["nome"]), self.rfile, n, q.get("item") or None)
                 return self._json({"ok": True, "arquivo": f.name})
+            if u.path.startswith("/api/imagem/"):          # Editar foto (o envio lê o corpo cru, por isso vem antes)
+                from .imagem import rota_post as imagem_post
+                return imagem_post(self, u.path, q)
             dados = json.loads(self._corpo() or b"{}")
             if u.path == "/api/copy":
                 pasta = _pasta(dados["p"])
