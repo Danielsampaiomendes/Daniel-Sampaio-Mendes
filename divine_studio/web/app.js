@@ -316,12 +316,15 @@ function desenharIdeia() {
   carregarPadroes();
 }
 // O que o app aprendeu com os pedidos (padrões dos próximos vídeos), com "Esquecer" em cada um.
-function desenharPadroes(lista) {
+let ipAprendendo = [];      // o que ainda está aprendendo (visto em 1 vídeo): linha discreta, sem botão
+function desenharPadroes(lista, aprendendo) {
+  if (aprendendo) ipAprendendo = aprendendo;
   const box = $("#ip-padroes"); if (!box) return;
-  box.hidden = !lista.length;
+  box.hidden = !lista.length && !ipAprendendo.length;
   $("#ip-padroes-n").textContent = lista.length;
   $("#ip-padroes-lista").innerHTML = lista.map((x) =>
-    `<li><span>${esc(x.texto)}</span><button data-chave="${esc(x.chave)}">Esquecer</button></li>`).join("");
+    `<li><span>${esc(x.texto)}</span><button data-chave="${esc(x.chave)}">Esquecer</button></li>`).join("") +
+    ipAprendendo.map((a) => `<li class="dica">Aprendendo: ${esc(a.texto)} (${a.falta > 1 ? `faltam mais ${a.falta} vídeos` : "falta mais 1 vídeo"})</li>`).join("");
   $("#ip-padroes-lista").querySelectorAll("button").forEach((bt) => bt.onclick = async () => {
     bt.disabled = true;
     try {
@@ -332,7 +335,7 @@ function desenharPadroes(lista) {
   });
 }
 async function carregarPadroes() {
-  try { desenharPadroes((await api("/api/padroes")).padroes || []); } catch (e) { /* a lista é um extra: sem ela a tela segue */ }
+  try { const r = await api("/api/padroes"); desenharPadroes(r.padroes || [], r.aprendendo || []); } catch (e) { /* a lista é um extra: sem ela a tela segue */ }
 }
 async function guardarIdeia(texto) {
   await api("/api/dados", { p: atual, dados: { ideia: texto } });

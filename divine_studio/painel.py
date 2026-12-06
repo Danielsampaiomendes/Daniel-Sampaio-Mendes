@@ -735,6 +735,17 @@ def versao_app() -> dict:
             "ramo": git("rev-parse", "--abbrev-ref", "HEAD"), "git": bool(data)}
 
 
+def _aprendendo_tela() -> list:
+    """O que o app ainda está aprendendo pelas edições à mão (visto em menos vídeos do que precisa para virar
+    padrão), para a linha discreta embaixo de "O que já aprendi com você". Nunca derruba a rota."""
+    try:
+        from . import aprende_edicoes
+        return [{"texto": str(o["texto"]), "falta": int(o["faltam"])}
+                for o in aprende_edicoes.observadas() if int(o.get("faltam") or 0) > 0 and o.get("texto")]
+    except Exception:
+        return []
+
+
 def _entende_fala() -> dict:
     from . import assistente, instalar_fala
     return {**instalar_fala.estado(), "ia": assistente.disponivel()[0]}
@@ -1855,7 +1866,7 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json(_entende_fala())
             if u.path == "/api/padroes":            # o que o app aprendeu com os pedidos (cada item pode ser esquecido)
                 from . import pedidos
-                return self._json({"padroes": pedidos.lista_padroes()})
+                return self._json({"padroes": pedidos.lista_padroes(), "aprendendo": _aprendendo_tela()})
             if u.path == "/api/sugestoes":
                 from . import sugestoes
                 return self._json(sugestoes.gerar(_pasta(q["p"]), q["p"]))
