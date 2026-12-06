@@ -204,3 +204,18 @@ def test_ponta_a_ponta_duracao_final_e_relatorio(tmp_path, monkeypatch):
                                         "csv=p=0", str(tmp_path / "base.mov")], capture_output=True, text=True,
                                        check=True).stdout.strip())
     assert dur_arquivo == pytest.approx(esperado, abs=0.15)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="precisa do ffmpeg")
+def test_hook_nao_come_o_comeco_da_palavra_marcada_tarde(tmp_path):
+    """A voz começa em 1,0 s, mas a transcrição marcou a 1ª palavra em 1,12 s: o corte segue o som."""
+    (tmp_path / "bruto").mkdir()
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=s=64x64:d=4", "-f", "lavfi",
+                    "-i", "sine=f=300:d=4", "-af", "volume=enable='lt(t,1.0)':volume=0", "-shortest",
+                    str(tmp_path / "bruto" / "oi.mp4")], check=True)
+    fala = [{"texto": "Olá", "inicio": 1.12, "fim": 1.5}, {"texto": "gente.", "inicio": 1.55, "fim": 2.0}]
+    clipes, md = corte.expandir_clipes({"_pasta": tmp_path, "corte_limpo": True,
+                                        "clipes": [{"arquivo": "bruto/oi.mp4"}]}, lambda arq: fala)
+    resp = corte._cfg()["gancho"]["respiro_inicio_s"]
+    assert clipes[0]["inicio"] == pytest.approx(1.0 - resp, abs=0.02)
+    assert corte.inicio_pelo_som(tmp_path / "bruto" / "oi.mp4", 2.5) is None      # voz contínua: não mexe

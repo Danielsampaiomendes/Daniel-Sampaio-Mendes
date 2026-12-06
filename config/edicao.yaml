@@ -66,6 +66,8 @@ corte:
     ativo: true
     janela_s: 3.0
     respiro_inicio_s: 0.05        # silêncio antes da primeira palavra do vídeo
+    ajuste_pelo_som: true         # a transcrição marcou a 1ª palavra tarde? o corte segue onde a voz começa
+    busca_som_s: 0.15             # ...procurando só até esse tanto antes (não traz respiração de volta)
     pausa_max_s: 0.35             # dentro da janela, pausa maior que isso já é cortada
     respiro_antes_s: 0.06
     respiro_depois_s: 0.1

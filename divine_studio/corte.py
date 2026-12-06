@@ -323,6 +323,38 @@ def segmentos_sem_frases(palavras: list, fora: dict, inicio: float, fim: float) 
     return segs
 
 
+def inicio_pelo_som(arquivo, palavra_ini: float, nao_antes_de: float = 0.0) -> float | None:
+    """Onde a voz começa de verdade perto da 1ª palavra do hook (a transcrição às vezes marca a palavra tarde e o
+    corte comeria o começo dela). Procura só um pouco antes da marcação: nunca traz um respiro de volta."""
+    g = _cfg().get("gancho") or {}
+    if not g.get("ajuste_pelo_som", True):
+        return None
+    a = max(nao_antes_de, palavra_ini - float(g.get("busca_som_s", 0.15)), 0.0)
+    dur = palavra_ini + 0.1 - a
+    if dur <= 0.05:
+        return None
+    try:
+        import subprocess
+
+        import numpy as np
+        sr = 16000
+        r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{a:.3f}", "-t", f"{dur:.3f}", "-i", str(arquivo),
+                            "-vn", "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"], capture_output=True, timeout=30)
+        x = np.frombuffer(r.stdout, np.float32)
+        hop = sr // 100                                   # janelas de 10 ms
+        n = len(x) // hop
+        if r.returncode != 0 or n < 5:
+            return None
+        db = 20 * np.log10(np.sqrt((x[:n * hop].reshape(n, hop).astype(np.float64) ** 2).mean(axis=1)) + 1e-6)
+        piso, pico = float(np.percentile(db, 10)), float(db.max())
+        if pico - piso < 12:
+            return None                                   # sem silêncio claro antes da voz: fica a marcação
+        k = int(np.argmax(db >= piso + 0.3 * (pico - piso)))
+        return round(a + k * hop / sr, 3)
+    except Exception:
+        return None
+
+
 _NOMES_MOTIVO = {"pausa": "Pausas longas encurtadas", "muleta": "Muletas (\"ahn\", \"éé\", \"hum\")",
                  "gaguejo": "Gaguejos e palavra repetida", "take repetido": "Tomadas repetidas (ficou a última boa)",
                  "removido no projeto": "Frases tiradas por você", "inicio": "Silêncio antes da primeira palavra",
@@ -415,6 +447,18 @@ def expandir_clipes(projeto: dict, transcrever_fn) -> tuple:
             novos.append(c)
             md.append(f"## {c['arquivo']}\n\nSem fala reconhecida: clipe mantido inteiro.\n")
             continue
+        # hook: a 1ª palavra começa onde a voz começa de verdade (nunca mais tarde que a transcrição)
+        if n_clipe == 0 and not so_frases:
+            vivas = [i for i, w in enumerate(pal) if i not in fora and segs[0][0] <= w["inicio"] < fim]
+            if vivas:
+                p0 = min(vivas, key=lambda i: float(pal[i]["inicio"]))
+                antes_dela = [float(w["fim"]) for w in pal if float(w["fim"]) <= float(pal[p0]["inicio"])]
+                piso = max([ini] + [t + float(_cfg().get("protecao_palavra_s", 0.02)) for t in antes_dela])
+                som = inicio_pelo_som(arq, float(pal[p0]["inicio"]), piso)
+                resp = float((_cfg().get("gancho") or {}).get("respiro_inicio_s", 0.05))
+                if som is not None and max(piso, som - resp) < segs[0][0]:
+                    segs[0] = (round(max(piso, som - resp), 3), segs[0][1])   # a voz começou antes da marcação
+                entrada = round(min(float(pal[p0]["inicio"]), som if som is not None else 1e9) - segs[0][0], 3)
         for k, (a, b) in enumerate(segs):
             sub = {kk: v for kk, v in c.items() if kk not in ("inicio", "fim", "corte_limpo")}
             sub.update({"inicio": a, "fim": b})
@@ -425,9 +469,6 @@ def expandir_clipes(projeto: dict, transcrever_fn) -> tuple:
         depois_s = sum(b - a for a, b in segs)
         soma_antes += antes_s
         soma_depois += depois_s
-        if n_clipe == 0 and not so_frases:
-            vivas = [float(w["inicio"]) for i, w in enumerate(pal) if i not in fora and segs[0][0] <= w["inicio"] < fim]
-            entrada = round(min(vivas) - segs[0][0], 3) if vivas else None
         if not so_frases:
             for motivo, (n, s) in balanco(pal, fora, segs, ini, fim).items():
                 t = totais.setdefault(motivo, [0, 0.0])
