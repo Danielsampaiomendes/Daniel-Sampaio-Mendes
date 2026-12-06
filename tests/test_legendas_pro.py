@@ -192,6 +192,27 @@ def test_tecnologia_vira_palavra_chave():
     assert cs and _dourado(cs[0]) > 50
 
 
+def test_glass_glow_palavra_chave_poppins_bold_caixa_alta_sem_tremer():
+    from divine_studio import estilos
+    proj, _ = estilos.aplicar({"titulo": "x", "legendas": True}, {}, 10)
+    c = legendas._cfg(proj)
+    assert c["fonte_chave"] == "Poppins-Bold.ttf" and c["caixa_alta_chave"] and c["escala_falada"] == 1.0
+    cs, _ = legendas.camadas(proj, _pal("a avaliação mostra a causa"), 1080, 1920, 60)
+    estados = [x for x in cs if x.nome.startswith("legenda0_")]
+    assert len({(x.x, x.y, x.w, x.h) for x in estados}) == 1     # a palavra acende sem o bloco mudar de lugar
+
+
+def test_faixa_legendas_do_editor_igual_ao_video(tmp_path):
+    import json
+    from divine_studio import painel
+    (tmp_path / "trabalho").mkdir()
+    (tmp_path / "trabalho" / "fala_base.json").write_text(
+        json.dumps(_pal("então né, o doutor daniel explica o endo laser")), encoding="utf-8")
+    faixa = painel._blocos_legenda(tmp_path, {"legendas": True})
+    assert faixa and "né" not in " ".join(b["texto"] for b in faixa)
+    assert any("Dr. Daniel" in b["texto"] for b in faixa) and any("Endolaser" in b["texto"] for b in faixa)
+
+
 # 6. posição fora das zonas mortas
 
 @pytest.mark.parametrize("posicao", [0.02, 0.5, 0.99])

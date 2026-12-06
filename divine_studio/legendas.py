@@ -1,8 +1,11 @@
-"""Legenda da fala na tela, sincronizada palavra a palavra.
+"""Legenda da fala na tela, sincronizada palavra a palavra (nível CapCut).
 
-Fonte fixa da marca (não entra no rodízio), blocos curtos de até 4 palavras, entrada e saída em fade com
-deslize curto, palavra falada em dourado. Some no fechamento e fica fora da área de UI do Instagram.
-Liga no projeto.yaml com `legendas: true` (ou um dicionário com ajustes, ver config/preferencias.yaml).
+Fonte fixa da marca (não entra no rodízio). A fala passa por limpeza ("né", "ahn", gagueira), dicionário da marca
+(Divine, Endolaser, CO2, HIPRO...), nomes, números e unidades que nunca se separam e pontuação com maiúscula no
+começo da frase. Blocos curtos de até 2 linhas equilibradas, com tempo mínimo de leitura e emenda sem piscar;
+palavra falada acesa e uma palavra-chave dourada por bloco; entrada sutil configurável. Some no fechamento e fica
+fora das zonas mortas do Reels. Regras do texto em config/legenda.yaml > fala; estilo visual em
+config/preferencias.yaml > legendas e config/estilos.yaml. Liga no projeto.yaml com `legendas: true`.
 """
 from __future__ import annotations
 
@@ -145,9 +148,18 @@ NUMERO = re.compile(r"^(R\$)?\d+([.,]\d+)*(%|x)?$")
 MULETA_SOM = re.compile(r"(?:[eéêaãâ]h?){3,}|h+u+m+|h+m+|u+h+m*|a+h+n+|ã+h*n*")
 
 
+_REGRAS = {}
+
+
 def regras() -> dict:
+    """config/legenda.yaml > fala, relida só quando o arquivo muda (a legenda consulta as regras palavra a palavra)."""
     try:
-        return dict(load("legenda").get("fala") or {})
+        from .config import CONFIG
+        marca_tempo = (CONFIG / "legenda.yaml").stat().st_mtime
+        if _REGRAS.get("m") != marca_tempo:
+            _REGRAS.clear()
+            _REGRAS.update(m=marca_tempo, r=dict(load("legenda").get("fala") or {}))
+        return dict(_REGRAS["r"])
     except Exception:
         return {}
 
@@ -434,7 +446,8 @@ def _montar(projeto: dict, pal: list, W: int, cfg: dict, r: dict, ate: float) ->
     larg_area = 2 * min(W / 2 - esq, dir_ - W / 2)
     larg = max(200, min(larg_area, int(cfg.get("largura_max_px", 820) * escala)) - 2 * _margem_acabamento(cfg, escala))
     linhas_max = max(1, int(r.get("linhas_max", 2)))
-    chars_linha = int(larg / _media_letra(normal, str(r.get("amostra_largura") or "tratamento da pele com colágeno")))
+    # letras por linha = largura útil (menos o respiro da sombra) / largura média da letra na fonte e tamanho reais
+    chars_linha = int((larg - 0.9 * tam) / _media_letra(normal, str(r.get("amostra_largura") or "tratamento da pele")))
     chars_linha = max(int(r.get("caracteres_linha_min", 12)), min(int(r.get("caracteres_linha_max", 26)), chars_linha))
     max_pal = int(cfg.get("max_palavras", 4))
     max_chars = min(int(cfg.get("max_caracteres", 24)), linhas_max * chars_linha)
@@ -447,7 +460,7 @@ def _montar(projeto: dict, pal: list, W: int, cfg: dict, r: dict, ate: float) ->
     info = []
     for g, (t0, t1) in zip(grupos, ts):
         txt = [_limpo(w["texto"], j == len(g) - 1) for j, w in enumerate(g)]
-        linhas = quebrar_linhas(txt, chars_linha, linhas_max, r)
+        linhas = _linhas(g, txt, chars_linha, linhas_max, r)
         info.append({"inicio": t0, "fim": t1, "texto": " ".join(txt).replace(NBSP, " "),
                      "linhas": [" ".join(ln).replace(NBSP, " ") for ln in linhas], "_cortes": _cortes(linhas),
                      "_larg": larg})
@@ -462,13 +475,28 @@ def _caber_em_linhas(grupos: list, chars_linha: int, linhas_max: int, r: dict) -
         while pilha:
             h = pilha.pop(0)
             txt = [_limpo(w["texto"], j == len(h) - 1) for j, w in enumerate(h)]
-            linhas = quebrar_linhas(txt, chars_linha, linhas_max, r)
+            linhas = _linhas(h, txt, chars_linha, linhas_max, r)
             if len(h) > 1 and (len(linhas) > linhas_max or any(len(" ".join(ln)) > chars_linha for ln in linhas)):
                 k = len(linhas[0]) if len(linhas) > 1 else max(1, len(h) // 2)
                 pilha[:0] = [h[:k], h[k:]]
                 continue
             out.append(h)
     return out
+
+
+def _linhas(g: list, txt: list, chars_linha: int, linhas_max: int, r: dict) -> list:
+    """Linhas do texto da tela, escolhidas olhando a pontuação da fala (a vírgula e os dois-pontos somem da tela,
+    mas continuam sendo o melhor lugar para quebrar)."""
+    if len(" ".join(txt)) <= chars_linha:
+        return [list(txt)]
+    brutas = quebrar_linhas([w["texto"].strip() for w in g], chars_linha, linhas_max, r)
+    if len(brutas) < 2:
+        return [list(txt)]
+    k = len(brutas[0])
+    linhas = [list(txt[:k]), list(txt[k:])]
+    if any(len(" ".join(ln)) > chars_linha for ln in linhas):
+        return quebrar_linhas(txt, chars_linha, linhas_max, r)
+    return linhas
 
 
 def _cortes(linhas: list) -> list:
@@ -554,7 +582,7 @@ def camadas(projeto: dict, palavras: list, W: int, H: int, ate: float) -> tuple:
                               entrada=ent if primeiro and not emenda_antes else 0,
                               saida=sai if ultimo and not emenda_depois else 0,
                               deslize=desl if primeiro and not emenda_antes else 0,
-                              nome=f"legenda{g_i}_{k}", texto=bl["texto"]))
+                              nome=f"legenda{g_i}_{k}"))
     return out, textos
 
 
