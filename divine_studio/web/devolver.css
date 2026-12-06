@@ -1,0 +1,32 @@
+/* ↩ Devolver: cartão discreto abaixo do próximo passo com o que o corte automático tirou com fala */
+.dv-cartao { margin-top: var(--e3); border: 1px solid var(--vidro-borda); border-radius: var(--r-m);
+  background: var(--vidro-fundo); box-shadow: var(--aro); }
+.dv-cartao[hidden] { display: none; }
+.dv-cartao > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--e3);
+  min-height: 44px; padding: var(--e2) var(--e4); cursor: pointer; list-style: none; color: var(--texto); }
+.dv-cartao > summary::-webkit-details-marker { display: none; }
+.dv-titulo { font-size: 14px; }
+.dv-ver { color: var(--dourado); font-size: 13px; white-space: nowrap; }
+.dv-ver::after { content: " ›"; }
+.dv-cartao[open] .dv-ver::after { content: " ‹"; }
+.dv-dica { margin: 0 var(--e4) var(--e2); color: var(--apagado); font-size: 13px; }
+.dv-lista { list-style: none; margin: 0; padding: 0 var(--e3) var(--e3); display: grid; gap: var(--e2); }
+.dv-lista li { display: flex; align-items: center; gap: var(--e3); padding: var(--e2) var(--e3);
+  border-radius: var(--r-p); background: var(--vidro); border: 1px solid var(--vidro-borda); }
+.dv-frase { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.dv-frase q { color: var(--branco); font-size: 14px; overflow-wrap: anywhere; }
+.dv-frase small { color: var(--apagado); font-size: 12px; }
+.dv-frase small.dv-volta { color: var(--ok); }
+.dv-frase small[hidden] { display: none; }
+.dv-botao { flex: none; min-height: 44px; min-width: 44px; padding: 0 var(--e4); border-radius: var(--r-pilula);
+  border: 1px solid var(--dourado2); background: var(--ouro-suave); color: var(--dourado); font-size: 14px;
+  cursor: pointer; white-space: nowrap; }
+.dv-botao:hover:not(:disabled) { background: var(--vidro-ouro); }
+.dv-botao.feito, .dv-botao:disabled { border-color: var(--vidro-borda-forte); background: transparent; color: var(--ok); cursor: default; }
+/* telefone e coluna estreita do inspetor do Estúdio: frase em cima, botão largo embaixo */
+body.estudio .dv-lista li { flex-direction: column; align-items: stretch; }
+body.estudio .dv-botao { width: 100%; }
+@media (max-width: 520px) {
+  .dv-lista li { flex-direction: column; align-items: stretch; }
+  .dv-botao { width: 100%; }
+}

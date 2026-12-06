@@ -1605,6 +1605,9 @@ class Painel(BaseHTTPRequestHandler):
             if u.path == "/api/historico":          # retratos guardados do projeto.yaml (trabalho/historico)
                 from . import guardar
                 return self._json(guardar.historico(_pasta(q["p"])))
+            if u.path == "/api/cortes/tirados":     # ↩ Devolver: o que o corte automático tirou com fala (devolver.py)
+                from .devolver import trechos_tirados
+                return self._json(trechos_tirados(_pasta(q["p"])))
             if u.path == "/api/dados":
                 return self._json(dados_projeto(q["p"]))
             if u.path == "/api/fontes":
@@ -2109,6 +2112,9 @@ class Painel(BaseHTTPRequestHandler):
                 if _job_do_projeto(dados["p"]):
                     return self._erro("espere a tarefa deste projeto terminar (ou toque em Parar)")
                 return self._json({"ok": True, "restaurado": guardar.restaurar(_pasta(dados["p"]), dados.get("arquivo"))})
+            if u.path == "/api/cortes/devolver":    # ↩ Devolver: a frase exata vai para manter_trechos (devolver.py)
+                from .devolver import devolver_trecho
+                return self._json(devolver_trecho(_pasta(dados["p"]), dados.get("texto")))
             if u.path == "/api/dados":
                 salvar_dados(dados["p"], dados["dados"])
                 return self._json({"ok": True})
