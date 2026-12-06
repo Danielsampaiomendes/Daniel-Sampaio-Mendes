@@ -549,7 +549,8 @@ def _render_paralelo(pasta: Path, nomes: list, n_par: int, trabalho: Path, args:
     for t in ts:
         t.join()
     if falhas:
-        raise SystemExit(f"A prévia de {', '.join(falhas)} parou com erro (veja o log acima).")
+        raise SystemExit(f"A {'prévia' if '--rapido' in args else 'final'} de {', '.join(falhas)} parou com erro "
+                         "(veja o log acima).")
     out = []
     for n in nomes:
         arq = trabalho / f"resultado_{n}.json"

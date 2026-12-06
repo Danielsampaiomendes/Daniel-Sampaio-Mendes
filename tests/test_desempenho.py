@@ -139,3 +139,37 @@ def test_versoes_em_paralelo_pelo_numero_de_nucleos(monkeypatch, nucleos, versoe
     import os
     monkeypatch.setattr(os, "cpu_count", lambda: nucleos)
     assert render.versoes_em_paralelo(versoes) == esperado
+
+
+def test_camada_mistura_so_a_parte_visivel_igual_pixel_a_pixel():
+    """A mistura pula a área transparente da camada: o quadro sai idêntico ao da conta no retângulo inteiro."""
+    from PIL import Image
+
+    from divine_studio import compositor
+    rng = np.random.default_rng(3)
+    img = Image.new("RGBA", (300, 120), (0, 0, 0, 0))
+    img.paste(Image.fromarray(rng.integers(0, 256, (40, 90, 4), dtype=np.uint8), "RGBA"), (120, 50))
+    c = compositor.Camada(img, 700, -30, 0.0, 5.0)        # sai pela direita e pelo topo do quadro
+    assert c._caixa == (50, 90, 120, 210)
+    for t in (0.05, 0.3, 0.7, 2.0, 4.7):
+        f1 = rng.integers(0, 256, (200, 860, 3), dtype=np.uint8)
+        f2 = f1.copy()
+        c.pintar(f1, t)
+        caixa, c._caixa = c._caixa, None                  # sem a caixa: a conta antiga, no retângulo inteiro
+        c.pintar(f2, t)
+        c._caixa = caixa
+        assert np.array_equal(f1, f2)
+
+    def gerador(tl):
+        im = Image.new("RGBA", (200, 80), (0, 0, 0, 0))
+        im.paste((201, 169, 97, 200), (int(10 + tl * 100), 20, int(40 + tl * 100), 50))
+        return im
+    an = compositor.CamadaAnimada(gerador, 200, 80, 50, 60, 0.0, 1.0, fps=30)
+    for t in (0.1, 0.5, 0.9):
+        f1 = rng.integers(0, 256, (240, 320, 3), dtype=np.uint8)
+        f2 = f1.copy()
+        an.pintar(f1, t)
+        caixas, an._caixas = an._caixas, []
+        an.pintar(f2, t)
+        an._caixas = caixas
+        assert np.array_equal(f1, f2)

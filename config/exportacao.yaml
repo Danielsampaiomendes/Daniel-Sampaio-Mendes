@@ -42,7 +42,7 @@ paralelo:
 progresso:
   peso_render_previa: 0.9
   peso_render_final: 0.7
-  passo: 2                    # imprime a cada 2%
+  passo: 5                    # imprime a cada 5% (o painel mostra a última)
 
 # Limite de envio (MB). Se o arquivo final passar disso, refaz em 2 passes no bitrate certo.
 limite_mb: 30
