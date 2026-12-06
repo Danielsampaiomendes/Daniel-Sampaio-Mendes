@@ -430,12 +430,70 @@ def resumo_md(totais: dict, antes_s: float, depois_s: float, entrada_s: float | 
     return "\n".join(linhas)
 
 
+_NOMES_DEVOLVER = {"take repetido": "tomada repetida", "gaguejo": "gaguejo"}
+
+
+def trechos_com_fala(palavras: list, fora: dict, inicio: float, fim: float, arquivo: str = "") -> list:
+    """Trechos com palavras que o corte tirou (tomadas repetidas e gaguejos longos), para o cartão ↩ Devolver.
+
+    Cada trecho é a sequência exata de palavras do bruto (com a muleta do meio, se houver), então a mesma frase em
+    `manter_trechos` devolve tudo. Regras em config/edicao.yaml > corte > devolver. Não muda o que o corte decide."""
+    regra = _cfg().get("devolver") or {}
+    motivos = list(regra.get("motivos") or ["take repetido", "gaguejo"])
+    min_pal = int(regra.get("min_palavras", 2))
+    norm = [normalizar(str(p["texto"])) for p in palavras]
+    grupos, atual = [], []
+    for i, p in enumerate(palavras):
+        dentro = i in fora and inicio <= float(p["inicio"]) < fim and norm[i] and fora[i] != "removido no projeto"
+        if dentro:
+            atual.append(i)
+        elif atual:
+            grupos.append(atual)
+            atual = []
+    if atual:
+        grupos.append(atual)
+    out = []
+    for g in grupos:
+        while g and fora[g[0]] == "muleta":
+            g = g[1:]                     # muleta na ponta do trecho fica de fora (só a do meio volta junto)
+        while g and fora[g[-1]] == "muleta":
+            g = g[:-1]
+        tipos = [fora[i] for i in g]
+        motivo = next((m for m in motivos if m in tipos), None)
+        if motivo is None or sum(1 for t in tipos if t != "muleta") < min_pal:
+            continue
+        texto = " ".join(str(palavras[i]["texto"]).strip() for i in g)
+        if [normalizar(w) for w in texto.split() if normalizar(w)] != [norm[i] for i in g]:
+            continue                      # palavra com espaço dentro: a frase não voltaria pelo manter_trechos
+        out.append({"texto": texto, "motivo": _NOMES_DEVOLVER.get(motivo, motivo), "arquivo": arquivo,
+                    "inicio": round(float(palavras[g[0]]["inicio"]), 2), "fim": round(float(palavras[g[-1]]["fim"]), 2)})
+    return out
+
+
+def _gravar_tirados(projeto: dict, tirados: list) -> None:
+    """trabalho/cortes.json ao lado do cortes.md: a lista que o painel mostra no cartão ↩ Devolver."""
+    if not projeto.get("_pasta"):
+        return
+    import json
+    from pathlib import Path
+    try:
+        out = Path(projeto["_pasta"]) / "trabalho" / "cortes.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_name(".cortes.json.tmp")
+        tmp.write_text(json.dumps(tirados, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(out)
+    except OSError:
+        pass                              # a lista é só para a tela: nunca derruba a edição
+
+
 def expandir_clipes(projeto: dict, transcrever_fn) -> tuple:
-    """Troca cada clipe com corte limpo por subclipes (corte seco entre eles). Devolve (clipes, relatorio_md)."""
+    """Troca cada clipe com corte limpo por subclipes (corte seco entre eles). Devolve (clipes, relatorio_md).
+    A lista do que saiu com fala vai para trabalho/cortes.json (cartão ↩ Devolver do painel)."""
     from .ingest import probe, resolver
     geral = bool(projeto.get("corte_limpo", False))
     remover = projeto.get("remover_trechos") or []
     manter = projeto.get("manter_trechos") or []
+    tirados: list = []
     novos, md = [], []
     totais: dict = {}
     soma_antes = soma_depois = 0.0
@@ -499,5 +557,8 @@ def expandir_clipes(projeto: dict, transcrever_fn) -> tuple:
         for motivo, ws in saiu.items():
             md.append(f"- **saiu ({motivo}):** {' '.join(ws)}")
         md.append("")
+        if not so_frases:
+            tirados += trechos_com_fala(pal, fora, ini, fim, str(c["arquivo"]))
+    _gravar_tirados(projeto, tirados)
     topo = resumo_md(totais, soma_antes, soma_depois, entrada)
     return novos, (topo + "\n" if topo else "") + "\n".join(md)

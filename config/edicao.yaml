@@ -61,6 +61,10 @@ corte:
   retake_semelhanca: 0.5          # tomada longa: quanto as duas precisam se parecer (0 a 1)
   retake_cobertura: 0.8           # frase completa só é tomada se quase todas as palavras dela voltam na seguinte
   retake_tomada_boa: 0.6          # a tomada nova com menos de 60% das palavras da anterior foi largada: fica a anterior
+  # cartão "O corte tirou N trechos com fala" (↩ Devolver): o que entra na lista de trechos tirados (trabalho/cortes.json)
+  devolver:
+    motivos: ["take repetido", "gaguejo"]   # pausas, muletas e frases tiradas por você não aparecem
+    min_palavras: 2                         # trecho de uma palavra só (um "eu" repetido) não aparece
   # os 3 primeiros segundos: o hook entra direto, sem respiro nem pausa
   gancho:
     ativo: true
