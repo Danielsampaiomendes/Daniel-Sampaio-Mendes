@@ -1506,6 +1506,8 @@ class Painel(BaseHTTPRequestHandler):
             if u.path in ("/app.js", "/editor.js", "/carrossel.js", "/telas.js", "/ia.js", "/biblioteca.js", "/storyboard.js", "/lab.js", "/estudio.js", "/estilo.css", "/logo.jpg", "/icone-64.png", "/icone-180.png",
                           "/manifest.json"):
                 return self._arquivo(WEB / u.path.lstrip("/"))
+            if u.path in ("/fluxo.js", "/fluxo.css"):          # fluxo simples do projeto: uma ação principal por estado
+                return self._arquivo(WEB / u.path.lstrip("/"))
             if u.path == "/api/versao":
                 return self._json(versao_app())
             if u.path == "/api/projetos":

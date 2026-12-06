@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#12110F">
 <link rel="stylesheet" href="/estilo.css">
+<link rel="stylesheet" href="/fluxo.css">
 </head>
 <body>
 <header class="topo">
@@ -279,11 +280,14 @@
           <div class="pasta" id="p-pasta"></div>
         </div>
         <div class="acoes">
-          <button data-acao="auto" class="dourado" title="Refaz TUDO do zero a partir do vídeo bruto e da ideia: cortes, textos, hooks e as 3 versões. Os ajustes feitos à mão são substituídos (o projeto anterior fica guardado no histórico)">✦ Edição automática (refaz do zero)</button>
+          <button data-acao="auto" class="dourado so-avancado" title="Refaz TUDO do zero a partir do vídeo bruto e da ideia: cortes, textos, hooks e as 3 versões. Os ajustes feitos à mão são substituídos (o projeto anterior fica guardado no histórico)">✦ Edição automática (refaz do zero)</button>
           <button id="b-storyboard" class="dourado so-avancado" title="A edição em quadros reais, sem renderizar: aprove ou peça mudanças por código">▦ Storyboard</button>
           <button data-acao="previa" class="so-avancado" title="Prévia rápida das versões com os ajustes atuais">▶ Gerar prévias</button>
           <details class="mais"><summary>⋯ Mais</summary>
             <div class="mais-menu">
+              <button data-acao="auto" class="so-simples" title="Refaz TUDO do zero a partir do vídeo bruto e da ideia: cortes, textos, hooks e as 3 versões. Os ajustes feitos à mão são substituídos (o projeto anterior fica guardado no histórico)">✦ Refazer a edição do zero</button>
+              <button id="b-storyboard-mais" class="so-simples" title="A edição em quadros reais, sem renderizar: aprove ou peça mudanças por código">▦ Storyboard</button>
+              <button data-acao="previa" class="so-simples" title="Prévia rápida das versões com os ajustes atuais">▶ Gerar prévias de novo</button>
               <button data-acao="revisar" title="Compliance CFM/Anvisa e regras do Renato">Revisar textos (CFM/Anvisa)</button>
               <button data-acao="cortar" title="Mostra o que sai e o que fica no corte limpo">Ver o corte limpo</button>
               <button data-acao="cortes" title="Vídeo longo vira cortes curtos, médios, longos, melhores momentos e Stories">✂ Cortes do vídeo longo</button>
@@ -296,6 +300,7 @@
         </div>
       </div>
       <ol class="passos" id="p-passos"></ol>
+      <div id="proximo-passo" class="proximo-passo"></div>
       <div id="ip" class="cartao ip">
         <div class="linha-titulo"><h2>Ideia e pedidos</h2><span class="dica" id="ip-estado"></span></div>
         <p class="ip-ideia" id="ip-ideia" hidden></p>
@@ -313,7 +318,6 @@
           <ul id="ip-padroes-lista"></ul>
         </details>
       </div>
-      <div id="proximo-passo" class="proximo-passo"></div>
       <div id="p-pedidos" class="so-avancado"></div>
 
       <nav class="abas">
@@ -616,5 +620,6 @@
 <script src="/storyboard.js"></script>
 <script src="/lab.js"></script>
 <script src="/estudio.js"></script>
+<script src="/fluxo.js"></script>
 </body>
 </html>
