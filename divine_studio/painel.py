@@ -1148,6 +1148,55 @@ def amostra_fonte(codigo: str, texto: str) -> bytes:
     return _CACHE_IMG[chave]
 
 
+def amostra_fonte_reserva(codigo: str, texto: str) -> bytes:
+    """Fonte da combinação que falta neste computador: a mesma frase numa fonte que existe, com o aviso embaixo.
+    A tela de fontes mostra a amostra em vez de dezenas de erros (não guarda em cache: a fonte pode chegar depois)."""
+    from PIL import Image, ImageDraw, ImageFont
+    from .config import cor
+    from .fonts import pasta_fontes
+
+    def achar(tamanho: int):
+        try:
+            pasta = pasta_fontes()
+            for f in sorted(pasta.glob("Poppins*.ttf")) + sorted(pasta.glob("*.ttf")):
+                try:
+                    return ImageFont.truetype(str(f), tamanho)
+                except OSError:
+                    continue
+        except Exception:
+            pass
+        try:
+            return ImageFont.load_default(size=tamanho)
+        except TypeError:                       # Pillow antigo: fonte embutida de tamanho fixo
+            return ImageFont.load_default()
+
+    img = Image.new("RGB", (480, 230), cor("fundo"))
+    d = ImageDraw.Draw(img)
+
+    def caixa(p, f):
+        x0, y0, x1, y1 = d.textbbox((0, 0), p, font=f)
+        return x0, y0, x1 - x0, y1 - y0
+
+    def escrever(p, f, y, tinta):                # centrada na largura, sem depender de "anchor" (fonte embutida não tem)
+        x0, y0, w, _ = caixa(p, f)
+        d.text((240 - w // 2 - x0, y - y0), p, font=f, fill=tinta)
+
+    linhas = [" ".join(p.replace("*", "").split()) for p in texto.split("/")]
+    linhas = [p for p in linhas if p][:3] or ["Sua frase"]
+    grande = achar(40)
+    larga = max(caixa(p, grande)[2] for p in linhas)
+    if larga > 460:                              # frase longa: letra menor para caber inteira
+        grande = achar(max(14, int(40 * 460 / larga)))
+    alturas = [caixa(p, grande)[3] for p in linhas]
+    y = max(8, (196 - sum(alturas) - 10 * (len(linhas) - 1)) // 2)
+    for p, h in zip(linhas, alturas):
+        escrever(p, grande, y, cor("off_white"))
+        y += h + 10
+    escrever(" ".join(f"Fonte {(codigo or '')[:12]} não instalada neste computador".split()), achar(17), 200,
+             cor("dourado"))
+    return png(img)
+
+
 def amostra_efeito(tipo: str) -> bytes:
     chave = ("efeito", tipo)
     if chave not in _CACHE_IMG:
@@ -1508,11 +1557,11 @@ class Painel(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         return self.rfile.read(n) if n else b""
 
-    def _bytes(self, corpo: bytes, tipo: str):
+    def _bytes(self, corpo: bytes, tipo: str, cache: str = "max-age=3600"):
         self.send_response(200)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(corpo)))
-        self.send_header("Cache-Control", "max-age=3600")
+        self.send_header("Cache-Control", cache)
         self.end_headers()
         self.wfile.write(corpo)
 
@@ -1618,7 +1667,11 @@ class Painel(BaseHTTPRequestHandler):
                 from .efeitos import catalogo
                 return self._json(catalogo())
             if u.path == "/fonte.png":
-                return self._bytes(amostra_fonte(q["c"], q.get("t", "Sua frase / em *destaque.*")[:80]), "image/png")
+                texto = q.get("t", "Sua frase / em *destaque.*")[:80]
+                try:
+                    return self._bytes(amostra_fonte(q.get("c", ""), texto), "image/png")
+                except (SystemExit, OSError, ValueError, KeyError):    # fonte que falta neste Mac: amostra de reserva
+                    return self._bytes(amostra_fonte_reserva(q.get("c", ""), texto), "image/png", "no-store")
             if u.path == "/carrossel.jpg":
                 from .carrossel import png as png_card
                 pasta = _pasta(q["p"])

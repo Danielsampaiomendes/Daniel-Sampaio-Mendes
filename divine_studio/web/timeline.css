@@ -1,11 +1,14 @@
 /* Linha do tempo nível editor profissional (timeline.js): desfazer e refazer, zoom deslizante, ímã, bordas de aparar,
    forma de onda, trecho de entrada e saída e a lista de atalhos. Só usa as cores do :root do estilo.css. */
 
-.cc-zoom { align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+/* numa linha só sempre que couber, dentro da sua coluna: a régua de zoom encolhe antes de um botão cair para baixo,
+   e os botões nunca encolhem */
+.cc-zoom { align-items: center; flex-wrap: wrap; justify-content: flex-end; justify-self: stretch; min-width: 0; }
+.cc-zoom > button, .cc-zoom .tl-hist button { flex-shrink: 0; }
 .tl-hist { display: flex; gap: 6px; margin-right: 6px; }
 .cc-zoom .tl-hist button, .cc-zoom #tl-ima, .cc-zoom #tl-atalhos { width: 36px; height: 36px; padding: 0; }
 .cc-zoom button:disabled { opacity: .35; cursor: default; }
-#cc-zoom-nivel { width: 110px; padding: 0; border: 0; background: none; accent-color: var(--dourado); cursor: pointer; }
+#cc-zoom-nivel { flex: 1 1 48px; width: auto; min-width: 48px; max-width: 110px; padding: 0; border: 0; background: none; accent-color: var(--dourado); cursor: pointer; }
 #cc-zoom-nivel:focus { outline: none; }
 #tl-ima { opacity: .45; }
 #tl-ima.ativo { opacity: 1; border-color: var(--dourado); background: #ccbd9122; }
@@ -41,8 +44,14 @@
   background: var(--painel2); border: 1px solid var(--linha); border-bottom-width: 2px; color: var(--branco); white-space: nowrap; }
 
 @media (max-width: 600px) {
-  #cc-zoom-nivel { width: 72px; }
-  .cc-zoom .tl-hist button, .cc-zoom #tl-ima, .cc-zoom #tl-atalhos { width: 32px; height: 32px; }
+  /* iPhone: os controles de zoom ganham a linha inteira embaixo do tempo e do play, numa linha só, sem rolagem lateral;
+     a régua de zoom estica no espaço que sobra e o "?" (atalhos do teclado) sai, porque no celular não há teclado */
+  .cc-controles { row-gap: 8px; }
+  .cc-zoom { grid-column: 1 / -1; flex-wrap: nowrap; justify-content: space-between; gap: 4px; }
+  .tl-hist { gap: 4px; margin-right: 0; }
+  #cc-zoom-nivel { flex: 1 1 auto; min-width: 40px; max-width: none; }
+  .cc-zoom button, .cc-zoom .tl-hist button, .cc-zoom #tl-ima { width: 40px; height: 44px; flex: 0 0 auto; }
+  .cc-zoom #tl-atalhos { display: none; }
   .tl-atalhos { grid-template-columns: 1fr; gap: 2px; }
   .tl-atalhos dd { margin-bottom: 8px; }
 }
