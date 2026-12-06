@@ -427,6 +427,15 @@ function tlDepoisDeDesenhar() {
     caixaZoom.append(ima, aj);
   }
   document.addEventListener("keydown", tlTeclado);
+  // ⌘S com a linha do tempo na tela salva só o editor: o atalho geral do app.js salvava junto o texto do projeto.yaml
+  // carregado na abertura, e as duas gravações disputavam (a mais velha podia apagar o que acabou de ser ajustado)
+  window.addEventListener("keydown", (e) => {
+    if (!(e.metaKey || e.ctrlKey) || (e.key || "").toLowerCase() !== "s" || document.activeElement === $("#yaml")) return;
+    const rol = $("#cc-rolagem");
+    if (!ed.proj || !atual || !rol || !rol.getClientRects().length) return;
+    e.preventDefault(); e.stopPropagation();
+    salvarEditor(false);
+  }, true);
   // pinça com dois dedos no iPhone e no iPad; no Mac, o Safari manda a pinça do trackpad como "gesture"
   const rol = $("#cc-rolagem");
   if (rol) {
@@ -461,4 +470,6 @@ function tlDepoisDeDesenhar() {
   };
   const _desenhar = desenharTimeline;
   desenharTimeline = function () { _desenhar(); tlDepoisDeDesenhar(); };
+  const _clipes = desenharClipes;                       // o formulário do clipe redesenha só a faixa de vídeo
+  desenharClipes = function () { _clipes(); tlAlcas(); };
 })();

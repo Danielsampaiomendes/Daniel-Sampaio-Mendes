@@ -23,6 +23,7 @@
 .tl-marca.sel .tl-alca, .tl-clipe.sel .tl-alca { display: block; }
 @media (hover: hover) { .tl-marca:hover .tl-alca, .tl-clipe:hover .tl-alca { display: block; } }
 .cc-faixa.video .tl-clipe .tl-alca { width: 11px; }
+@media (pointer: coarse) { .tl-alca, .cc-faixa.video .tl-clipe .tl-alca { width: 16px; } }      /* dedo no iPhone */
 
 /* forma de onda do áudio, atrás dos sons da faixa Áudio */
 .tl-onda { position: absolute; left: 0; top: 0; pointer-events: none; opacity: .4; z-index: 0; }
