@@ -173,3 +173,12 @@ def test_camada_mistura_so_a_parte_visivel_igual_pixel_a_pixel():
         an.pintar(f2, t)
         an._caixas = caixas
         assert np.array_equal(f1, f2)
+
+
+def test_previa_pelo_hardware_que_falha_sai_no_libx264(tmp_path, monkeypatch, capsys):
+    master = _master(tmp_path, 1080, 1920, dur=0.3)
+    monkeypatch.setattr(exp_mod, "codificador_h264", lambda v=None: "h264_videotoolbox")
+    r = exp_mod.exportar(master, tmp_path / "p_PREVIA.mp4", rapido=True, limite_mb=0)
+    assert "refazendo no libx264" in capsys.readouterr().out
+    v = _video(Path(r["arquivo"]))
+    assert (v["width"], v["height"]) == (720, 1280) and v["color_space"] == "bt709"

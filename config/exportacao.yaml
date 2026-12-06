@@ -26,6 +26,7 @@ previa:
   largura: 720                # 720x1280 nos Reels (a altura segue a proporção)
   preset: superfast
   crf: 23
+  kbps_hardware: 6000          # no Mac a prévia também sai pelo hardware (libx264 de reserva)
   preset_master: ultrafast    # master intermediário da prévia (a final grava o master em veryfast)
 
 # Master intermediário da final (o arquivo que vai para a exportação)

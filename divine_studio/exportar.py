@@ -117,9 +117,9 @@ def exportar(master: Path, saida: Path, alta_qualidade: bool = False, limite_mb:
         q = ["-crf", "20"]
     else:
         codec, q = codec_x264, q_x264
-        nome_hw = codificador_h264(v) if not previa else "libx264"
+        nome_hw = codificador_h264(v)
         if nome_hw != "libx264":                  # Mac: hardware, no bitrate de qualidade (e abaixo do limite)
-            kbps = int(v.get("kbps_hardware", 14000))
+            kbps = int((previa or v).get("kbps_hardware", 6000 if previa else 14000))
             if limite and dur_master:
                 kbps = max(1500, min(kbps, int((limite * 0.94 * 8000) / dur_master - 192)))
             codec, q = _hardware(v, nome_hw, kbps)
