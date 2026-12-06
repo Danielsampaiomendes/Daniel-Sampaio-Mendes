@@ -33,3 +33,12 @@ agentes:
   - {chave: compliance, nome: "Compliance", cor: "#E0866F", palavras: [compliance, revis, cfm, anvisa, proib]}
   - {chave: previsao, nome: "Previsão", cor: "#A9C49A", palavras: [atenção, atencao, previs, alerta, retenção]}
   - {chave: render, nome: "Render", cor: "#8FB0F0", palavras: [render, prévia, previa, final, export, ffmpeg, versão, versao]}
+
+# linha do tempo (timeline.js): desfazer e refazer, atalhos, zoom, ímã e quadro a quadro
+linha_do_tempo:
+  ima_px: 10                    # o ímã gruda quando o item chega a esta distância (pixels) da agulha, de um corte ou de uma palavra
+  desfazer_max: 200             # quantos passos o ⌘Z guarda por projeto
+  zoom_min: 6                   # pixels por segundo com o zoom todo afastado
+  zoom_max: 400                 # pixels por segundo com o zoom todo aproximado
+  quadros_por_segundo: 30       # ← → andam um quadro (1/30 s); com Shift, 1 s
+  velocidades_jkl: [1, 2, 4]    # J e L: cada toque a mais acelera (1x, 2x, 4x)

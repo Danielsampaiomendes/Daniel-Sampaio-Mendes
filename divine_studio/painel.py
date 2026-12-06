@@ -1817,6 +1817,13 @@ class Painel(BaseHTTPRequestHandler):
                                                   q.get("texto", "")[:80]), "image/jpeg")
             if u.path == "/api/tira":
                 return self._arquivo(tira_miniaturas(q["p"], q["f"], int(q.get("n", 24))))
+            if u.path in ("/timeline.js", "/timeline.css"):     # linha do tempo: atalhos, desfazer, zoom, ímã e onda
+                return self._arquivo(WEB / u.path.lstrip("/"))
+            if u.path == "/api/picos":                 # forma de onda e palavras da linha do tempo (timeline.py)
+                from .timeline import palavras_tempo, picos_audio
+                pasta = _pasta(q["p"])
+                return self._json({**picos_audio(_arquivo_do_projeto(pasta, q["f"]), pasta / "trabalho"),
+                                   "palavras": palavras_tempo(pasta)})
             return self._erro("não encontrado", 404)
         except yaml.YAMLError as e:
             if getattr(self, "_respondeu", False):
