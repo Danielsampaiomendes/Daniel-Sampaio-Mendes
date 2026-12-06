@@ -43,7 +43,7 @@
   .proximo-passo .pp-versoes { display: flex; grid-template-columns: none; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px;
     margin: 12px -14px 0; padding: 0 14px 6px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
   .proximo-passo .pp-v { flex: 0 0 78%; scroll-snap-align: center; min-width: 0; }
-  .proximo-passo .pp-v video { max-height: 56vh; }
+  .proximo-passo .pp-v video { max-height: 44vh; }   /* vídeo, nome e Aprovar esta cabem juntos na tela */
   .pp-postar video { max-height: 50vh; }
   .proximo-passo .pp-postar-acoes { align-items: stretch; }
 }
