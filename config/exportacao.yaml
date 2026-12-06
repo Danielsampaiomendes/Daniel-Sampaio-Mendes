@@ -15,6 +15,34 @@ video:
   crf: 17
   x264_params: "aq-mode=3:deblock=-1,-1"
   pix_fmt: yuv420p
+  # Final pronta para o Instagram: H.264 High, yuv420p, 30 fps constantes, cor bt709 marcada e +faststart.
+  # Mac: usa o codificador de hardware quando o FFmpeg tem (bem mais rápido); se ele falhar, refaz no libx264 sozinho.
+  hardware: auto              # auto | nao (sempre libx264)
+  codec_hardware: h264_videotoolbox
+  kbps_hardware: 14000        # qualidade equivalente ao crf 17 em 1080x1920; nunca passa do limite_mb abaixo
+
+# Prévia (--rapido): resolução menor e presets leves. A final não usa nada daqui.
+previa:
+  largura: 720                # 720x1280 nos Reels (a altura segue a proporção)
+  preset: superfast
+  crf: 23
+  preset_master: ultrafast    # master intermediário da prévia (a final grava o master em veryfast)
+
+# Master intermediário da final (o arquivo que vai para a exportação)
+master:
+  preset: veryfast
+
+# Versões renderizadas ao mesmo tempo (prévia e final): limite pelos núcleos do computador
+paralelo:
+  nucleos_por_versao: 2       # 8 núcleos: 3 versões juntas; 4 núcleos: 2 de cada vez
+  max_versoes: 3
+  final: true                 # a final também em paralelo (cada versão num processo)
+
+# Porcentagem do painel: quanto do tempo de cada versão é o render dos quadros (o resto é a exportação)
+progresso:
+  peso_render_previa: 0.9
+  peso_render_final: 0.7
+  passo: 2                    # imprime a cada 2%
 
 # Limite de envio (MB). Se o arquivo final passar disso, refaz em 2 passes no bitrate certo.
 limite_mb: 30
