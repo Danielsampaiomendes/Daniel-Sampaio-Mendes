@@ -321,7 +321,7 @@ function desenharPadroes(lista, aprendendo) {
   if (aprendendo) ipAprendendo = aprendendo;
   const box = $("#ip-padroes"); if (!box) return;
   box.hidden = !lista.length && !ipAprendendo.length;
-  $("#ip-padroes-n").textContent = lista.length;
+  $("#ip-padroes-n").textContent = lista.length ? ` (${lista.length})` : "";   // sem "(0)" quando só há o que está aprendendo
   $("#ip-padroes-lista").innerHTML = lista.map((x) =>
     `<li><span>${esc(x.texto)}</span><button data-chave="${esc(x.chave)}">Esquecer</button></li>`).join("") +
     ipAprendendo.map((a) => `<li class="dica">Aprendendo: ${esc(a.texto)} (${a.falta > 1 ? `faltam mais ${a.falta} vídeos` : "falta mais 1 vídeo"})</li>`).join("");
