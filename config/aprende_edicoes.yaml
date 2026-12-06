@@ -7,11 +7,11 @@ vira_padrao_em: 2
 
 # Números: a mudança conta quando passa desta tolerância. Vale o sentido (mais para baixo, mais para cima): duas
 # mudanças no mesmo sentido são a mesma mudança, e o padrão é a média do que ele escolheu, dentro dos limites.
-# base: o valor que o vídeo usa quando o plano não diz nada.
+# base: o valor que o vídeo usa quando o plano não diz nada (o mesmo de config/preferencias.yaml).
 numeros:
   legendas.posicao: {tolerancia: 0.015, base: 0.66, min: 0.56, max: 0.78, casas: 2}
   legendas.tamanho: {tolerancia: 2, base: 58, min: 40, max: 84, casas: 0}
-  audio.volume_trilha_db: {tolerancia: 1.5, base: -18, min: -40, max: -6, casas: 1}
+  audio.volume_trilha_db: {tolerancia: 1.5, base: -22, min: -40, max: -6, casas: 1}
 
 # Escolhas: a mudança é o valor novo (ritmo calmo duas vezes = padrão calmo). Ao lado, o valor que o vídeo usa
 # quando o plano não diz nada (o mesmo valor escrito à mão não é mudança).
