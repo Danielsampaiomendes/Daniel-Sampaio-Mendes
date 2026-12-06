@@ -24,7 +24,7 @@ def test_tira_ne_ahn_ee_e_tipo_de_enrolacao():
     t = _txt(legendas.preparar(_pal("então né, ahn, o doutor daniel vai explicar o endo laser né?")))
     assert t == ["Então", "o", "Dr. Daniel", "vai", "explicar", "o", "Endolaser."]
     t = _txt(legendas.preparar(_pal("tipo, éé o laser de co 2 trabalha por dentro da pele")))
-    assert t[:3] == ["O", "Laser CO2", "trabalha"]
+    assert t[:3] == ["O", "laser de CO2", "trabalha"]
     assert "tipo" not in " ".join(t).lower()
 
 
@@ -89,7 +89,7 @@ def test_nunca_separa_nome_numero_e_unidade():
     blocos = legendas.blocos_da_fala({"legendas": True}, _pal(fala, passo=0.28))
     linhas = [ln for b in blocos for ln in b["linhas"]]
     junto = " | ".join(linhas)
-    for nome in ("Divine Medical Spa", "Dr. Daniel Mendes", "30 minutos", "Laser CO2", "Bumbum Up", "2 sessões",
+    for nome in ("Divine Medical Spa", "Dr. Daniel Mendes", "30 minutos", "laser de CO2", "Bumbum Up", "2 sessões",
                  "10 por cento", "HIPRO"):
         assert nome in junto, nome
         assert any(nome in ln for ln in linhas), nome          # nunca dividido entre linhas ou blocos

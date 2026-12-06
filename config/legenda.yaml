@@ -66,14 +66,15 @@ fala:
   # 4. Dicionário da marca: grafia certa -> jeitos que a transcrição escreve (nome de várias palavras nunca quebra)
   dicionario:
     marcas:
-      "Divine Medical Spa": [divine medical spa, divaine medical spa, devine medical spa, divine medical]
+      "Divine Medical Spa": [divine medical spa, divaine medical spa, devine medical spa]
       "Divine": [divine, divaine, devine, divaini, daivine]
       "Dr. Daniel Mendes": [doutor daniel mendes, dr daniel mendes, doutor daniel sampaio mendes, dr daniel sampaio mendes]
       "Dr. Daniel": [doutor daniel, dr daniel]
       "Av. Paulista": [avenida paulista, av paulista]
     tecnologias:                     # também podem ser a palavra-chave dourada do bloco
       "Endolaser": [endolaser, endo laser, endo lazer, endolazer, endo laiser]
-      "Laser CO2": [laser co2, laser co 2, laser de co2, laser de co 2, laser cê o dois, laser c o 2, laser co dois, lazer co2]
+      "Laser CO2": [laser co2, laser co 2, laser cê o dois, laser c o 2, laser co dois, lazer co2]
+      "laser de CO2": [laser de co2, laser de co 2, laser de cê o dois, laser de co dois, lazer de co2]   # fiel à fala, sem quebrar
       "CO2": [co2, co 2, cê o dois, c o 2, co dois, ceo dois]
       "HIPRO": [hipro, hi pro, high pro, rai pro, raipro, hai pro, haipro]
       "CMSlim": [cmslim, cm slim, c m slim, cê eme slim, ce eme slim, cmslin, cm slin, cê m slim]
