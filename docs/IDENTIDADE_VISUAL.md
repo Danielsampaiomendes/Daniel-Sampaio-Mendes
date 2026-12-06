@@ -27,6 +27,9 @@ O dourado entra como destaque, nunca como fundo inteiro.
 - **Fecho** (Lora itálico): dourado claro, fecha a ideia com elegância.
 - Títulos de vídeo: caixa alta + cursiva fina, no máximo 2 fontes (Vogue: Bodoni Moda + Great Vibes; Coroa: Cinzel +
   Great Vibes; Revista: Playfair Black + itálico).
+- Exceção da legenda da fala (06/12/2026): sobre o vídeo em movimento, a frase sai em Poppins Medium, por leitura, e a
+  PALAVRA-CHAVE em Poppins Bold caixa alta, em ouro chapado com brilho (sem degradê, que some em tela pequena). Nas
+  artes paradas (Stories, carrossel, post, Editar foto) vale a regra acima, com a frase em Poppins Light.
 
 ## Logo e assinatura
 - Sempre a logomarca oficial em alta (pasta Logos Divine HD). Horizontal no topo das peças, empilhada no fechamento,
