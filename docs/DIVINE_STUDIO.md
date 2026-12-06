@@ -38,6 +38,13 @@ e desfazer, editor de fotos, exportação mais rápida e o app aprendendo com o 
   exata"]` no projeto.yaml; ficou algo ruim: `remover_trechos`. Regras em `config/edicao.yaml > corte` (as antigas de
   `preferencias.yaml > corte` continuam valendo por cima). No Vídeo Épico, a transição com whoosh entra só na troca de
   tomada; o corte de muleta ou gaguejo no meio da frase fica seco (`config/viral.yaml > modos.epico.nos_cortes_minimo_s`).
+- **↩ Devolver o que o corte tirou (como no CapCut)**: depois de uma prévia com corte limpo, o projeto mostra, logo
+  abaixo do próximo passo, o cartão "✂ O corte tirou N trechos com fala" (no Estúdio, na aba "Aprovar e postar").
+  Toque para ver cada frase que saiu (tomadas repetidas e gaguejos longos) com o motivo e o momento no bruto. Saiu algo
+  bom? Toque em "↩ Devolver": a frase exata entra em `manter_trechos` do projeto.yaml, o botão vira "✓ Vai voltar" e o
+  trecho volta na próxima prévia. Tocar duas vezes não duplica nada. Pausas e muletas soltas não entram na lista. A
+  lista vem de `trabalho/cortes.json`, gravado junto com o `cortes.md`; o que entra nela (motivos e mínimo de
+  palavras) fica em `config/edicao.yaml > corte > devolver`. Código em `divine_studio/devolver.py` e `web/devolver.js`.
 - **Legendas da fala de nível CapCut** (`legendas: true`): saem da tela "né", "ahn", "éé", o "tipo" de enrolação e as
   repetições gaguejadas, sem mexer no áudio. Nomes da marca e das tecnologias saem sempre escritos certo (Divine,
   Endolaser, CO2, HIPRO, CMSlim, Bumbum Up, Dr. Daniel Mendes, Av. Paulista...) e nada é acrescentado ao que foi
