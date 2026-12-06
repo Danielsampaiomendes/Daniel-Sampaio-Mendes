@@ -1408,11 +1408,20 @@ def estado(jid: str) -> dict:
     _concluir(j)
     texto = Path(j["log"]).read_text(encoding="utf-8", errors="replace") if Path(j["log"]).exists() else ""
     # linhas de progresso do render ("  5.0s / 12.7s") viram só a última
-    linhas = [ln for ln in texto.splitlines() if not re.match(r"^\s+[\d.]+s / [\d.]+s$", ln)]
+    linhas = [ln for ln in texto.splitlines() if not re.match(r"^\s+[\d.]+s / [\d.]+s$", ln)
+              and not re.search(r"progresso \S+: \d+%$", ln)]
     prog = re.findall(r"^\s+([\d.]+)s / ([\d.]+)s$", texto, re.M)
     return {"id": jid, "acao": j["acao"], "estado": j["estado"], "versoes": j.get("versoes") or [], "log": "\n".join(linhas[-200:]),
             "progresso": [float(prog[-1][0]), float(prog[-1][1])] if prog else None,
-            "segundos": round(time.time() - j["inicio"])}
+            "porcentagem": porcentagem_do_log(texto), "segundos": round(time.time() - j["inicio"])}
+
+
+def porcentagem_do_log(texto: str) -> int | None:
+    """Porcentagem real da tarefa (0 a 100): média das versões ("  progresso V1: 42%", render + FFmpeg -progress)."""
+    por_versao = dict(re.findall(r"progresso (\S+): (\d+)%", texto or ""))   # a última linha de cada versão vale
+    if not por_versao:
+        return None
+    return int(round(sum(min(100, int(v)) for v in por_versao.values()) / len(por_versao)))
 
 
 # ---------------------------------------------------------------- HTTP

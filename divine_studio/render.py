@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import subprocess
 import time
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -12,12 +13,38 @@ from .compositor import desfocado_escuro
 from .config import cor, load
 
 
+def matriz_de_cor(arquivo: Path) -> str:
+    """Matriz YUV do vídeo: bt601 só quando ele diz que é (SD antigo); sem marca, bt709 (padrão do vídeo HD)."""
+    try:
+        st = Path(arquivo).stat()
+        return _matriz(str(arquivo), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return "bt709"
+
+
+@lru_cache(maxsize=64)
+def _matriz(arquivo: str, _mtime: int, _tam: int) -> str:
+    try:
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_space",
+                            "-of", "default=nw=1:nk=1", arquivo], capture_output=True, text=True, timeout=30)
+        cs = r.stdout.strip().lower()
+    except (OSError, subprocess.SubprocessError):
+        cs = ""
+    return "bt601" if cs in ("bt470bg", "smpte170m", "bt601") else "bt709"
+
+
+# RGB do quadro composto -> YUV bt709 marcado (o Instagram e os players leem a cor certa, inclusive o dourado da marca)
+COR_BT709 = ["-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-color_primaries", "bt709",
+             "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
+
+
 class _Leitor:
-    """Decodifica um vídeo quadro a quadro (segura o último quadro quando acaba). fps: reamostra (storyboard)."""
+    """Decodifica um vídeo quadro a quadro (segura o último quadro quando acaba). fps: reamostra (storyboard).
+    A conversão para RGB usa a mesma matriz (bt709) com que o master é gravado: a cor do vídeo volta igual."""
 
     def __init__(self, arquivo: Path, w: int, h: int, fps: float | None = None):
         self.w, self.h = w, h
-        filtro = ["-vf", f"fps={fps}"] if fps else []
+        filtro = ["-vf", (f"fps={fps}," if fps else "") + f"scale=in_color_matrix={matriz_de_cor(arquivo)},format=rgb24"]
         self.p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(arquivo), *filtro, "-f", "rawvideo",
                                    "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.ultimo = None
@@ -35,6 +62,38 @@ class _Leitor:
             self.p.stdout.close()
             self.p.wait()
             self.p = None
+
+
+def versoes_em_paralelo(n_versoes: int) -> int:
+    """Quantas versões renderizam juntas: limite pelos núcleos (config/exportacao.yaml > paralelo)."""
+    import os
+    cfg = load("exportacao").get("paralelo") or {}
+    por_versao = max(1, int(cfg.get("nucleos_por_versao", 2)))
+    return max(1, min(int(n_versoes), int(cfg.get("max_versoes", 3)), (os.cpu_count() or 2) // por_versao))
+
+
+class Progresso:
+    """Porcentagem real de uma versão (quadros do render + `-progress` do FFmpeg na exportação), impressa como
+    "  progresso V1: 42%": o painel lê essas linhas e mostra a porcentagem da tarefa (campo `porcentagem`)."""
+
+    def __init__(self, nome: str, rapido: bool = False):
+        cfg = load("exportacao").get("progresso") or {}
+        self.nome = nome
+        self.peso = float(cfg.get("peso_render_previa" if rapido else "peso_render_final", 0.9 if rapido else 0.7))
+        self.passo = max(1, int(cfg.get("passo", 2)))
+        self.ultimo = -1
+
+    def render(self, frac: float) -> None:
+        self._mostrar(frac * self.peso)
+
+    def exportar(self, frac: float) -> None:
+        self._mostrar(self.peso + frac * (1 - self.peso))
+
+    def _mostrar(self, frac: float) -> None:
+        pct = int(max(0, min(100, frac * 100)))
+        if pct >= self.ultimo + self.passo or (pct == 100 and self.ultimo < 100) or self.ultimo < 0:
+            self.ultimo = pct
+            print(f"  progresso {self.nome}: {pct}%", flush=True)
 
 
 def _efeitos(plano, quadro, t):
@@ -81,8 +140,10 @@ def _compor(quadro, ext, plano, t, W, fps, fundo_de):
 
 
 def renderizar(base: Path, plano, W: int, H: int, fps: int, mix_wav: Path, saida: Path,
-               duracao_base: float, base_tamanho: tuple | None = None, extras: list | None = None) -> float:
-    """extras: [(arquivo, w, h)] decodificados junto (React); a moldura do plano compõe o quadro final."""
+               duracao_base: float, base_tamanho: tuple | None = None, extras: list | None = None,
+               rapido: bool = False, ao_progresso=None) -> float:
+    """extras: [(arquivo, w, h)] decodificados junto (React); a moldura do plano compõe o quadro final.
+    rapido: master da prévia em preset mais leve (config `previa.preset_master`); ao_progresso(fração 0..1)."""
     total = plano.duracao_total
     n = int(round(total * fps))
     nbase = int(duracao_base * fps)
@@ -90,13 +151,19 @@ def renderizar(base: Path, plano, W: int, H: int, fps: int, mix_wav: Path, saida
     dec = _Leitor(base, bw, bh)
     outros = [_Leitor(a, w, h) for a, w, h in (extras or [])]
     from .ingest import com_threads
+    exp = load("exportacao")
+    preset = str((exp.get("previa") or {}).get("preset_master", "ultrafast")) if rapido else \
+        str(exp.get("master", {}).get("preset", "veryfast"))
     enc = subprocess.Popen(com_threads(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                             "-r", str(fps), "-i", "-", "-i", str(mix_wav), "-map", "0:v", "-map", "1:a",
-                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p",
+                            *COR_BT709, "-c:v", "libx264", "-preset", preset, "-crf", "12", "-pix_fmt", "yuv420p",
                             "-c:a", "pcm_s16le", "-shortest", str(saida)]), stdin=subprocess.PIPE)
     fech = {"fundo": None}
     t_ini = time.time()
+    passo_prog = max(1, n // 100)
     for i in range(n):
+        if ao_progresso is not None and i % passo_prog == 0:
+            ao_progresso(i / max(1, n))
         t = i / fps
         quadro = _ler(dec, bw, bh) if i < nbase else None
         if quadro is None:
@@ -121,6 +188,8 @@ def renderizar(base: Path, plano, W: int, H: int, fps: int, mix_wav: Path, saida
         d.fechar()
     if enc.returncode != 0:
         raise SystemExit("Falha ao gravar o master do vídeo")
+    if ao_progresso is not None:
+        ao_progresso(1.0)
     return time.time() - t_ini
 
 

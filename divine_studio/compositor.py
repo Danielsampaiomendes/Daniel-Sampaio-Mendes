@@ -7,6 +7,15 @@ from PIL import Image, ImageFilter
 from .anim import envelope
 
 
+def caixa_visivel(alpha: np.ndarray) -> tuple:
+    """(y0, y1, x0, x1) da parte com alfa > 0. Fora dela a camada não muda nenhum pixel: a mistura pula essa área."""
+    m = alpha[..., 0] > 0
+    linhas, colunas = np.flatnonzero(m.any(axis=1)), np.flatnonzero(m.any(axis=0))
+    if linhas.size == 0:
+        return (0, 0, 0, 0)
+    return (int(linhas[0]), int(linhas[-1]) + 1, int(colunas[0]), int(colunas[-1]) + 1)
+
+
 class Camada:
     """Imagem RGBA que entra com fade + deslize lento e sai com fade."""
 
@@ -21,6 +30,7 @@ class Camada:
         self.entrada, self.saida, self.deslize = entrada, saida, deslize
         self.nome = nome
         self.texto = texto      # texto mostrado (para o tempo de leitura na nota viral)
+        self._caixa = caixa_visivel(self.alpha)
 
     def pintar(self, frame: np.ndarray, t: float) -> None:
         op, pin = envelope(t, self.t0, self.t1, self.entrada, self.saida)
@@ -28,12 +38,14 @@ class Camada:
             return
         dy = int(round(self.deslize * (1 - pin)))
         H, W = frame.shape[:2]
-        x0, y0 = self.x, self.y + dy
-        x1, y1 = x0 + self.w, y0 + self.h
+        ox, oy = self.x, self.y + dy
+        by0, by1, bx0, bx1 = getattr(self, "_caixa", None) or (0, self.h, 0, self.w)
+        x0, y0 = ox + bx0, oy + by0              # só a parte visível (o resultado é o mesmo, pixel a pixel)
+        x1, y1 = ox + bx1, oy + by1
         cx0, cy0, cx1, cy1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1)
         if cx0 >= cx1 or cy0 >= cy1:
             return
-        sx, sy = cx0 - x0, cy0 - y0
+        sx, sy = cx0 - ox, cy0 - oy
         a = self.alpha[sy:sy + cy1 - cy0, sx:sx + cx1 - cx0] * op
         c = self.rgb_p[sy:sy + cy1 - cy0, sx:sx + cx1 - cx0] * op
         reg = frame[cy0:cy1, cx0:cx1].astype(np.float32)
@@ -65,11 +77,13 @@ class CamadaAnimada(Camada):
     def __init__(self, gerador, largura: int, altura: int, x: int, y: int, t0: float, t1: float, fps: int = 30,
                  entrada: float = 0.5, saida: float = 0.5, nome: str = "", texto: str = ""):
         self.quadros = []
+        self._caixas = []
         n = max(1, int(round((t1 - t0) * fps)) + 1)
         for k in range(n):
             a = np.asarray(gerador(k / fps).convert("RGBA"), dtype=np.float32) / 255.0
             alpha = a[..., 3:4]
             self.quadros.append((alpha, a[..., :3] * alpha * 255.0))
+            self._caixas.append(caixa_visivel(alpha))
         self.fps = fps
         vazio = Image.new("RGBA", (largura, altura), (0, 0, 0, 0))
         super().__init__(vazio, x, y, t0, t1, entrada, saida, 0, nome, texto)
@@ -80,4 +94,5 @@ class CamadaAnimada(Camada):
         k = min(len(self.quadros) - 1, int((t - self.t0) * self.fps))
         self.alpha, self.rgb_p = self.quadros[k]
         self.h, self.w = self.alpha.shape[:2]
+        self._caixa = self._caixas[k] if k < len(getattr(self, "_caixas", [])) else None
         super().pintar(frame, t)

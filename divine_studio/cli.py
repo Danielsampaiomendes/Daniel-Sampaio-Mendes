@@ -381,9 +381,16 @@ def cmd_editar(a):
     # prévias: cada versão num processo (usa os núcleos do Mac; 4 versões saem quase no tempo de 2)
     import os as _os
     filho = _os.environ.get("DIVINE_FILHO") == "1"
-    n_par = min(len(idx), max(1, (_os.cpu_count() or 2) // 2))
-    if a.rapido and not so_storyboard and not filho and n_par > 1:
-        resultado = _render_paralelo(pasta, [versoes[i].get("nome", f"V{i + 1}") for i in idx], n_par, trabalho)
+    from .render import Progresso, versoes_em_paralelo
+    n_par = versoes_em_paralelo(len(idx))      # limite pelos núcleos (config/exportacao.yaml > paralelo)
+    par_final = bool((load("exportacao").get("paralelo") or {}).get("final", True))
+    if not so_storyboard and not filho:
+        for i in idx:                              # o painel já conta todas as versões desde o começo
+            print(f"  progresso {versoes[i].get('nome', f'V{i + 1}')}: 0%", flush=True)
+    if (a.rapido or par_final) and not so_storyboard and not filho and n_par > 1:
+        args_filho = ["--rapido"] if a.rapido else [*(["--teste"] if a.teste else []), *(["--forcar"] if a.forcar else [])]
+        resultado = _render_paralelo(pasta, [versoes[i].get("nome", f"V{i + 1}") for i in idx], n_par, trabalho,
+                                     args_filho)
         idx = []
     for i in idx:
         v = versoes[i]
@@ -428,7 +435,9 @@ def cmd_editar(a):
         wav = trabalho / f"{nome}_mix.wav"
         salvar_wav(mix, wav)
         master = trabalho / f"{nome}_master.mov"
-        seg = renderizar(base, plano, W, H, fps, wav, master, dur, (bw, bh), extras_video)
+        prog = Progresso(nome, rapido=a.rapido)
+        seg = renderizar(base, plano, W, H, fps, wav, master, dur, (bw, bh), extras_video, rapido=a.rapido,
+                         ao_progresso=prog.render)
         hook_txt = " ".join(b.get("titulo", "") for b in (v.get("hook") or [])) if isinstance(v.get("hook"), list) \
             else (v.get("hook") or {}).get("titulo", "")
         hook_slug = slug(hook_txt.replace("*", ""), 28) if hook_txt.strip() else ""
@@ -441,7 +450,7 @@ def cmd_editar(a):
         if a.rapido:
             arq = arq.replace(".mp4", "_PREVIA.mp4")
         ex = exportar(master, saida / arq, alta_qualidade=meta["alta_qualidade"], rapido=a.rapido,
-                      limite_mb=p.get("limite_mb"), tv=p.get("formato") == "tv")
+                      limite_mb=p.get("limite_mb"), tv=p.get("formato") == "tv", ao_progresso=prog.exportar)
         nota = nota_viral(p, plano, ach_v, voz is not None)
         n_ef = len([e for e in (p.get("efeitos") or []) + (getattr(plano, "efeitos_auto", None) or [])])
         try:                                               # onde a atenção pode cair (e como resolver)
@@ -501,11 +510,13 @@ def cmd_editar(a):
     print(f"Pronto em {time.time() - t_ini:.0f}s. Relatório: {(pasta / 'relatorio.md').relative_to(ROOT)}")
 
 
-def _render_paralelo(pasta: Path, nomes: list, n_par: int, trabalho: Path) -> list:
-    """Renderiza as prévias em paralelo (um processo por versão) e devolve o resultado de cada uma, na ordem."""
+def _render_paralelo(pasta: Path, nomes: list, n_par: int, trabalho: Path, args: list | None = None) -> list:
+    """Renderiza as versões em paralelo (um processo por versão) e devolve o resultado de cada uma, na ordem.
+    args: opções dos processos filhos (padrão: prévia, --rapido; a final passa --teste/--forcar quando houver)."""
     import os
     import subprocess
     import threading
+    args = ["--rapido"] if args is None else list(args)
     print(f"• Renderizando {len(nomes)} versões em paralelo ({n_par} de cada vez)…", flush=True)
     for n in nomes:
         (trabalho / f"resultado_{n}.json").unlink(missing_ok=True)
@@ -522,11 +533,12 @@ def _render_paralelo(pasta: Path, nomes: list, n_par: int, trabalho: Path) -> li
                 if not fila:
                     return
                 n = fila.pop(0)
-            proc = subprocess.Popen([sys.executable, "-u", "-m", "divine_studio", "editar", str(pasta), "--rapido",
+            proc = subprocess.Popen([sys.executable, "-u", "-m", "divine_studio", "editar", str(pasta), *args,
                                      "--versoes", n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
             for linha in proc.stdout:
                 ln = linha.rstrip()
-                if ln.startswith(("  ✓", "• " + n, "  aviso", "  [", "  estilo", "  ritmo")) or "Erro" in ln or "erro" in ln:
+                if ln.startswith(("  ✓", "• " + n, "  aviso", "  [", "  estilo", "  ritmo", "  progresso")) \
+                        or "Erro" in ln or "erro" in ln:
                     print(f"  [{n}] {ln.strip()}", flush=True)
             if proc.wait() != 0:
                 falhas.append(n)
@@ -537,7 +549,8 @@ def _render_paralelo(pasta: Path, nomes: list, n_par: int, trabalho: Path) -> li
     for t in ts:
         t.join()
     if falhas:
-        raise SystemExit(f"A prévia de {', '.join(falhas)} parou com erro (veja o log acima).")
+        raise SystemExit(f"A {'prévia' if '--rapido' in args else 'final'} de {', '.join(falhas)} parou com erro "
+                         "(veja o log acima).")
     out = []
     for n in nomes:
         arq = trabalho / f"resultado_{n}.json"
