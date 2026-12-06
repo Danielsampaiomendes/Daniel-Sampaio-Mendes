@@ -148,6 +148,11 @@ def test_arquivo_novo_da_pasta_web_e_servido_sem_lista_fixa(servidor, monkeypatc
 def test_toda_rota_que_as_telas_chamam_existe_no_painel():
     """Botão novo que chama /api/alguma-coisa que o painel não conhece só mostraria 'não encontrado' no Mac."""
     fonte = (Path(painel.__file__)).read_text(encoding="utf-8")
+    # telas com módulo próprio (ex.: Editar foto em imagem.py) recebem as rotas pelo rota_get/rota_post dele
+    for mod in sorted(Path(painel.__file__).parent.glob("*.py")):
+        texto = mod.read_text(encoding="utf-8")
+        if mod.name != "painel.py" and re.search(r"^def rota_(get|post)\(", texto, re.M):
+            fonte += "\n" + texto
     conhecidas = set(re.findall(r'"(/api/[a-z_/]+)"', fonte))
     falta = []
     for js in sorted(painel.WEB.glob("*.js")) + sorted(painel.WEB.glob("*.html")):
