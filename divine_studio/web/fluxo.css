@@ -63,3 +63,9 @@ body.simples #proximo-passo[data-estado="gerando"] ~ #ip .ip-botoes .dourado { b
 
 /* com erro, a ação principal é "Tentar de novo": o botão do estado fica como secundário (um destaque por vez) */
 .proximo-passo .fx-erro ~ * button.fx-principal.dourado { background: var(--painel2); color: var(--texto); border-color: var(--linha); font-weight: 500; }
+
+/* Aprovar esta logo abaixo do vídeo e do nome, na mesma altura em todas as versões (a previsão de público vem depois) */
+.proximo-passo .pp-v > video { order: 0; }
+.proximo-passo .pp-v > b { order: 1; }
+.proximo-passo .pp-v > [data-aprovar] { order: 2; }
+.proximo-passo .pp-v > :not(video):not(b):not([data-aprovar]) { order: 3; }
