@@ -33,3 +33,41 @@ transicoes:
   fatias:    {nome: "Fatias", xfade: hrslice}
 
 velocidades: [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0]
+
+# Corte automático profissional (corte limpo da edição automática). As chaves de preferencias.yaml > corte
+# (pausa longa, muletas, take repetido) continuam valendo e ganham destas quando a chave é a mesma.
+corte:
+  # pausas: o silêncio longo sai, mas a fala fica com um respiro natural dos dois lados
+  respiro_antes_s: 0.2            # antes da 1ª palavra depois de uma pausa cortada
+  respiro_depois_s: 0.3           # depois da última palavra antes da pausa cortada
+  respiro_corte_meio_s: 0.08      # muleta ou gaguejo tirado no meio da frase: emenda quase colada
+  protecao_palavra_s: 0.02        # o corte nunca encosta na palavra vizinha (nem come começo ou fim de palavra)
+  frase_pausa_s: 0.7              # silêncio maior que isso separa uma frase (ou uma tomada) da outra
+  # vícios além da lista de preferencias.yaml > corte.muletas: formas esticadas, lidas sem acento
+  muletas_padroes:
+    - "h+u+m+"                    # hum, humm, huum
+    - "u+h+m+"                    # uhm
+    - "h*m{2,}"                   # mm, hmm, hmmm
+    - "h+m+"                      # hm
+    - "a+h+n+"                    # ahn, ahnn
+    - "e{2,}h*"                   # éé, ééé, eeh
+    - "a{2,}h*"                   # ãã, ããã, aah
+    - "e+h{2,}"                   # ehh
+  # gaguejo: a mesma palavra duas vezes colada ("eu eu acho") ou palavra largada no meio ("co- colágeno")
+  gaguejo_ativo: true
+  gaguejo_pausa_max_s: 0.8        # só conta como gaguejo se a repetição vier em até esse tempo
+  gaguejo_manter: [muito, não, já, sim, super, tchau]   # repetição de ênfase ("muito muito", "já já") fica
+  # tomada repetida: errou e falou de novo, fica só a última tomada boa
+  retake_semelhanca: 0.5          # tomada longa: quanto as duas precisam se parecer (0 a 1)
+  retake_cobertura: 0.8           # frase completa só é tomada se quase todas as palavras dela voltam na seguinte
+  retake_tomada_boa: 0.6          # a tomada nova com menos de 60% das palavras da anterior foi largada: fica a anterior
+  # os 3 primeiros segundos: o hook entra direto, sem respiro nem pausa
+  gancho:
+    ativo: true
+    janela_s: 3.0
+    respiro_inicio_s: 0.05        # silêncio antes da primeira palavra do vídeo
+    ajuste_pelo_som: true         # a transcrição marcou a 1ª palavra tarde? o corte segue onde a voz começa
+    busca_som_s: 0.15             # ...procurando só até esse tanto antes (não traz respiração de volta)
+    pausa_max_s: 0.35             # dentro da janela, pausa maior que isso já é cortada
+    respiro_antes_s: 0.06
+    respiro_depois_s: 0.1
