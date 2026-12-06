@@ -112,6 +112,11 @@ def test_dois_videos_viram_padrao_e_o_terceiro_ja_sai_com_ele(casa):
     assert all(e.get("tipo") != "congelar" for e in d.get("efeitos") or [])
     plano = {"efeitos": [{"tipo": "congelar", "inicio": 2.0}, {"tipo": "zoom_batida", "inicio": 4.0}]}
     assert aprende_edicoes.aplicar(plano) and plano["efeitos"] == [{"tipo": "zoom_batida", "inicio": 4.0}]
+    # efeito que ele mesmo pôs no projeto antes de refazer a edição automática fica
+    posto = {"efeitos": [{"tipo": "congelar", "inicio": 2.0}]}
+    plano = {"efeitos": [{"tipo": "congelar", "inicio": 2.0}, {"tipo": "congelar", "inicio": 9.0}]}
+    aprende_edicoes.aplicar(plano, posto)
+    assert plano["efeitos"] == [{"tipo": "congelar", "inicio": 2.0}]
     # e, como já sai feito, aprovar sem mexer não ensina nada de novo
     aprendizado.marcar(c, "V1", "saida/c.mp4", status="aprovado")
     assert aprende_edicoes.registrar(c)["mudancas"] == []

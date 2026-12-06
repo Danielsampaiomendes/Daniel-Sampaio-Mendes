@@ -1069,7 +1069,7 @@ def cmd_auto(a):
     (p["_pasta"] / "trabalho" / "versao_ia.json").unlink(missing_ok=True)   # edição nova: a aposta IA é refeita
     try:                                       # o que ele mudou à mão em 2 vídeos já sai feito neste
         from . import aprende_edicoes
-        ja_ed = aprende_edicoes.aplicar(novo)
+        ja_ed = aprende_edicoes.aplicar(novo, p)
         if ja_ed:
             print("• Aprendido com as suas edições: " + "; ".join(ja_ed))
     except Exception as e:

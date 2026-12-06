@@ -329,21 +329,26 @@ def observadas() -> list:
 
 # ---------------------------------------------------------------- 4. a próxima edição automática já sai com eles
 
-def aplicar(projeto: dict) -> list:
+def aplicar(projeto: dict, antes: dict | None = None) -> list:
     """Na edição automática (depois do roteiro): tira os efeitos que ele já tirou `tirar_vira_regra` vezes e põe o
     tipo de hook aprendido na versão 1 que usa hook do banco. Os campos (legenda, ritmo, trilha) já entram por
-    pedidos.aplicar_padroes. Devolve frases do que foi feito."""
+    pedidos.aplicar_padroes. `antes`: o projeto como estava antes desta edição automática; o que já estava nele
+    (efeito ou hook posto à mão) fica como está. Devolve frases do que foi feito."""
     from . import pedidos
+    antes = antes or {}
     feitos = []
     fora = pedidos.efeitos_que_o_renato_tira()
     efs = list(projeto.get("efeitos") or [])
-    tirados = [e for e in efs if isinstance(e, dict) and e.get("tipo") in fora]
+    ja_tinha = [(e.get("tipo"), e.get("inicio")) for e in _efeitos(antes)]
+    tirados = [e for e in efs if isinstance(e, dict) and e.get("tipo") in fora
+               and (e.get("tipo"), e.get("inicio")) not in ja_tinha]
     if tirados:
         projeto["efeitos"] = [e for e in efs if e not in tirados]
         feitos.append("sem " + ", ".join(sorted({_nome_efeito(e["tipo"]) for e in tirados})))
     tipo = pedidos.padroes()["campos"].get("hook_tipo")
     v1 = _v1(projeto)
-    if tipo and cfg().get("hook_tipo", True) and v1 and v1.get("hook_id"):
+    if tipo and cfg().get("hook_tipo", True) and v1 and v1.get("hook_id") \
+            and v1.get("hook_id") != _v1(antes).get("hook_id"):
         with contextlib.suppress(Exception):
             from .hooks import por_id, sortear
             atual = por_id(v1["hook_id"]) or {}
