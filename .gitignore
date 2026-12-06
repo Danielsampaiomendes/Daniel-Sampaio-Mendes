@@ -98,3 +98,4 @@ assets/canva/
 # o que o app viu o Renato mudar à mão nas edições automáticas (aprende_edicoes.py, fica só no Mac)
 projetos/.edicoes_observadas.json
 projetos/.edicoes_observadas.lock
+projetos/.imagens/

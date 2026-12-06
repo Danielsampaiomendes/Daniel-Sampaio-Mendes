@@ -16,6 +16,7 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="/fontes.css">
 <link rel="stylesheet" href="/estilo.css">
+<link rel="stylesheet" href="/imagem.css">
 </head>
 <body>
 <header class="topo">
@@ -26,6 +27,7 @@
     <button data-tela="inicio" class="ativa"><i>⌂</i>Início</button>
     <button data-tela="nova" class="m-nova"><i>＋</i>Novo vídeo</button>
     <button data-tela="projetos"><i>▤</i>Meus vídeos</button>
+    <button data-tela="imagem"><i>◐</i>Editar foto</button>
     <button data-tela="galeria" class="so-avancado"><i>▶</i>Vídeos</button>
     <button data-tela="lab" class="so-avancado"><i>🧪</i>Laboratório viral</button>
     <button data-tela="crescimento" class="so-avancado"><i>↗</i>Crescimento</button>
@@ -204,6 +206,57 @@
         <div id="ac-grade" class="ac-grade"></div>
       </div>
       <div id="bib-cats"></div>
+    </section>
+
+    <section id="imagem" class="tela" hidden>
+      <div class="im-topo"><div><h1>Editar foto</h1>
+        <div class="pasta">Uma foto vira Feed, Stories, Quadrado e Capa do Reels de uma vez: enquadre, ajuste, escreva e exporte.</div></div>
+        <div class="im-acoes"><span id="im-nome" class="dica"></span>
+          <label class="botao dourado">📷 Abrir foto<input type="file" id="im-arquivo" accept="image/*" hidden></label>
+          <button id="im-b-acervo">▣ Do acervo</button><button id="im-b-nova" class="link">outra foto</button></div></div>
+      <div id="im-acervo" class="cartao im-acervo" hidden>
+        <input id="im-ac-busca" placeholder="buscar no acervo: laser, clínica, fundo esferas…" autocomplete="off">
+        <div id="im-ac-grade" class="im-grade"></div></div>
+      <div id="im-vazio" class="im-vazio">
+        <p class="im-solte">Solte aqui a foto (do Mac ou do iPhone)</p>
+        <p class="dica">JPG, PNG ou WEBP. Ou escolha uma imagem do acervo da clínica.</p>
+        <label class="botao dourado">📷 Escolher foto<input type="file" id="im-arquivo2" accept="image/*" hidden></label>
+        <div id="im-recentes"></div></div>
+      <div id="im-editor" class="im-editor" hidden>
+        <div class="im-palco-col">
+          <div id="im-formatos" class="im-formatos"></div>
+          <div id="im-palco" class="im-palco"><div id="im-quadro" class="im-quadro">
+            <img id="im-foto" alt="Foto"><div id="im-vinheta" class="im-vinheta"></div>
+            <img id="im-camada" class="im-camada" alt="" hidden><div id="im-guias" class="im-guias"></div>
+            <div id="im-marca-foco" class="im-marca-foco"></div></div></div>
+          <div class="im-baixo"><label>Zoom <input type="range" id="im-zoom" min="1" max="4" step="0.01" value="1"></label>
+            <button id="im-b-foco">◎ Ponto de foco</button><button id="im-b-final">Ver como sai</button>
+            <p class="dica">Arraste a foto para enquadrar. O ponto de foco (o rosto) centraliza todos os formatos.</p></div>
+        </div>
+        <aside class="im-lado">
+          <div class="cartao"><div class="linha-titulo"><h2>Ajustes</h2>
+            <span><button id="im-b-auto" class="dourado">✦ Auto</button> <button id="im-b-zerar">Zerar</button></span></div>
+            <div id="im-ajustes"></div></div>
+          <div class="cartao"><div class="linha-titulo"><h2>Texto Liquid Glass</h2><button id="im-b-tirar-texto" class="link">tirar</button></div>
+            <div class="im-campos">
+              <input id="im-frase" placeholder="Frase (leve): Cuidar de você é rotina" autocomplete="off">
+              <input id="im-chave" placeholder="Palavra-chave dourada" autocomplete="off">
+              <input id="im-fecho" placeholder="Fecho em itálico: Agende sua avaliação." autocomplete="off">
+              <div class="im-duas"><select id="im-posicao"><option value="baixo">Texto embaixo</option><option value="centro">No meio</option><option value="topo">No alto</option></select>
+                <select id="im-versao"><option value="escura">Vidro escuro</option><option value="clara">Vidro claro</option></select></div>
+              <button id="im-b-texto">Aplicar texto</button></div>
+            <div id="im-revisao"></div></div>
+          <div class="cartao">
+            <label class="im-check"><input type="checkbox" id="im-logo" checked> Logo Divine discreto</label>
+            <label class="im-check im-ad"><input type="checkbox" id="im-ad"> Foto de antes e depois de paciente (não sai para postar)</label>
+            <button id="im-b-exportar" class="dourado">⬇ Exportar todos os formatos</button>
+            <p id="im-bloqueio"></p><div id="im-saida"></div></div>
+        </aside>
+      </div>
+      <div id="im-final" class="im-final" hidden></div>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="im-filtro" color-interpolation-filters="sRGB">
+        <feColorMatrix id="im-matriz" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/>
+        <feConvolveMatrix id="im-nitidez" order="3" kernelMatrix="0 0 0 0 1 0 0 0 0" preserveAlpha="true" edgeMode="duplicate"/></filter></svg>
     </section>
 
     <section id="antesdepois" hidden>
@@ -619,5 +672,6 @@
 <script src="/storyboard.js"></script>
 <script src="/lab.js"></script>
 <script src="/estudio.js"></script>
+<script src="/imagem.js"></script>
 </body>
 </html>
