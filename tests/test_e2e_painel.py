@@ -23,8 +23,7 @@ import yaml
 
 from divine_studio import cli, painel
 
-pytestmark = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")),
-                                reason="sem FFmpeg/ffprobe: o percurso do painel precisa deles para o vídeo sintético")
+SEM_FFMPEG = "sem FFmpeg/ffprobe: o percurso do painel precisa deles para o vídeo sintético"
 
 NOME = "2026-12-01_teste-sintetico-painel"
 FRASES = [("Você sabia que a pele do rosto muda com o tempo?", 0.0),
@@ -58,6 +57,8 @@ def _projeto_sintetico(projetos: Path) -> Path:
 
 @pytest.fixture(scope="module")
 def servidor(tmp_path_factory):
+    if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
+        pytest.skip(SEM_FFMPEG)                         # a conferência das rotas das telas roda mesmo sem FFmpeg
     raiz = tmp_path_factory.mktemp("painel_e2e")
     projetos = raiz / "projetos"
     pasta = _projeto_sintetico(projetos)
