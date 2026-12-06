@@ -4,7 +4,7 @@ Ferramenta de edição de vídeo da Divine Medical Spa. Transforma os brutos em 
 
 ## Nível Edits e CapCut: design, fluxo, edição e imagens (06/12/2026)
 
-Dez frentes trabalharam ao mesmo tempo para o Divine Studio chegar ao nível do Edits e do CapCut: visual de app
+Treze frentes (dez e depois mais três) trabalharam em paralelo para o Divine Studio chegar ao nível do Edits e do CapCut: visual de app
 profissional, um caminho só do bruto ao post, corte, legenda e áudio automáticos de editor, linha do tempo com atalhos
 e desfazer, editor de fotos, exportação mais rápida e o app aprendendo com o que você muda à mão.
 
@@ -114,6 +114,14 @@ e desfazer, editor de fotos, exportação mais rápida e o app aprendendo com o 
   projeto sintético, percorre as rotas das telas, abre o projeto, toca o bruto, salva, cria projeto, solta um bruto,
   roda uma tarefa e o Parar, e confere que toda rota `/api` chamada pelas telas existe, sem tocar a pasta `projetos/`
   de verdade. Sem FFmpeg, os testes que precisam do vídeo pulam com o motivo.
+- **Painel inteiro conferido no Mac e no iPhone**: no iPhone, desfazer, refazer, zoom e ímã da linha do tempo ficam
+  numa linha só embaixo do play, e abas, menu "⋯ Mais", ideia e pedidos, Salvar e "Instalar a transcrição" têm 44 px
+  de altura; o "⋯ Mais" do projeto abre inteiro na tela. No Estúdio do computador (tela de até 1560 px), a aba
+  "Aprovar e postar" ocupa a coluna inteira do inspetor; enquanto há versões com "✓ Aprovar esta", a caixa de ideia e
+  pedidos sai dessa aba para as versões caberem e volta nas outras abas e antes da edição. Se uma fonte de uma
+  combinação não estiver no Mac, a tela de fontes mostra a amostra numa fonte que existe, com o aviso "Fonte X não
+  instalada neste computador", em vez de erro (abrir o app ou `bash Biblioteca_Fontes/baixar_fontes.sh` baixa as que
+  faltam). Com Mais ferramentas ligado, o botão Modo simples fica sempre à vista na ponta direita do menu.
 - **Zona morta do Reels num lugar só**: topo, base e lateral direita dos botões do Reels ficam em
   `config/identidade.yaml > reels.zona_morta`, em px no quadro 1080x1920 (topo 250, base 380, direita 140). A legenda
   da fala usa o maior valor entre esses números, `config/legenda.yaml > fala.zona_morta_reels` e
