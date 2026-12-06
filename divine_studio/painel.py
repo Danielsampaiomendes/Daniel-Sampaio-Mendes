@@ -1220,7 +1220,7 @@ def novo(nome: str) -> str:
 
 
 # Dentro do do_POST, "novo" também é o trecho de dublagem (variável local): lá, chamar novo() dava UnboundLocalError
-# e "Novo vídeo" (/api/novo) respondia erro 500. A rota usa este nome, que nada sombreia.
+# e /api/novo e o "Criar projeto" de Ideias e IA respondiam erro 500. As rotas usam este nome, que nada sombreia.
 criar_projeto = novo
 
 
