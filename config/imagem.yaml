@@ -1,0 +1,59 @@
+# Editor de imagens (tela "Editar foto" do painel; código em divine_studio/imagem.py e web/imagem.js).
+# Post, capa e Stories com acabamento de app profissional: uma foto, todos os formatos de uma vez.
+# Mudou uma regra? Mude aqui (o app e os testes leem deste arquivo).
+
+pasta_trabalho: projetos/.imagens        # uma pasta por foto: original, edicao.json e saida/
+pasta_entrega: "entregas/{mes}/Fotos"    # cópia de tudo o que foi exportado para postar
+qualidade_jpg: 93
+maior_lado_envio: 6000                   # foto maior que isso é reduzida ao abrir (o render fica rápido)
+
+# Formatos prontos (px). Ordem = ordem dos botões na tela e dos arquivos exportados.
+formatos:
+  feed45: {nome: "Feed 4:5", largura: 1080, altura: 1350}
+  stories: {nome: "Stories 9:16", largura: 1080, altura: 1920, zona_morta: {topo: 250, base: 340}}
+  quadrado: {nome: "Quadrado", largura: 1080, altura: 1080}
+  capa_reels: {nome: "Capa do Reels", largura: 1080, altura: 1920, zona_morta: {topo: 250, base: 340},
+               area_feed: {largura: 1080, altura: 1440}}   # a grade do perfil mostra o meio em 3:4: título e rosto ali dentro
+
+# Ajustes: valor do controle (min a max) vezes o fator. A mesma conta no navegador (prévia ao vivo, feColorMatrix)
+# e aqui no servidor (arquivo final), por isso a prévia é igual ao que sai.
+ajustes:
+  exposicao: {min: -100, max: 100, fator: 0.005}     # brilho: 1 + valor x fator
+  contraste: {min: -100, max: 100, fator: 0.005}     # em volta do cinza médio
+  saturacao: {min: -100, max: 100, fator: 0.008}
+  temperatura: {min: -100, max: 100, fator: 0.0012}  # + quente (vermelho sobe, azul desce), - fria
+  nitidez: {min: 0, max: 100, fator: 1.6}            # máscara de nitidez: percent = valor x fator
+  vinheta: {min: 0, max: 100, fator: 0.0055, inicio: 0.45}   # escurece as bordas a partir de 45% do raio
+
+# ✦ Auto: melhora luz e contraste sem mudar a cor natural (pele continua pele, branco continua branco).
+auto:
+  alvo_luz: 0.50              # luz média desejada (0 a 1)
+  exposicao_max: 40           # nunca passa disso (valor do controle)
+  contraste_max: 30
+  estica_ate: 0.86            # contraste: os 2% mais escuros e os 2% mais claros abrem até ocupar 86% da faixa
+  saturacao_se_apagada: 6     # só se a foto estiver sem vida (saturação média baixa)
+  nitidez: 18
+  temperatura: 0              # o Auto nunca mexe no balanço de branco
+  max_desvio_cor: 3.0         # % máximo que a cor média pode andar (os testes conferem); passou, o Auto suaviza
+
+# Texto Liquid Glass (mesmas vozes do stories_glass: frase Poppins Light, PALAVRA-CHAVE Poppins Bold dourada, fecho Lora itálico)
+texto:
+  versao: escura              # escura | clara
+  posicao: baixo              # topo | centro | baixo (Stories e capa respeitam as zonas mortas)
+  margem: 0.078               # fração da largura, dos lados do cartão
+  respiro: 52                 # px entre o vidro e o texto
+  escala: {feed45: 0.86, stories: 1.0, quadrado: 0.8, capa_reels: 1.0}
+  max_altura: 0.46            # o cartão nunca passa de 46% da altura da peça
+
+# Logo Divine discreto
+logo:
+  ligado: true
+  altura: 40                  # px no formato de 1080 de largura
+  opacidade: 0.85
+  posicao: topo               # topo | base (sempre fora das zonas mortas)
+  margem: 56
+
+# Antes e depois de paciente nunca é postado (CFM 2.336/2023): a foto marcada não sai para postar
+antes_depois:
+  palavras_no_nome: [antes, depois, before, after, "a&d", "ad_"]
+  mensagem: "Foto marcada como antes e depois de paciente: não sai para postar (CFM 2.336/2023). Para a TV da consulta, use Novo antes e depois (uso interno)."
