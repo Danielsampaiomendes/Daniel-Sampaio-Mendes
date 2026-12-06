@@ -1,6 +1,13 @@
-"""Áudio: trilha lounge original sintetizada (sem direitos), SFX baixos do kit Divine e ducking sob a fala."""
+"""Áudio: trilha lounge original sintetizada (sem direitos), SFX baixos do kit Divine e ducking sob a fala.
+
+Áudio profissional automático (regras em config/audio.yaml): a trilha abaixa sozinha quando a pessoa fala (ataque
+rápido, soltura lenta), a mixagem nunca estoura (teto em dBFS) e o volume final sai no alvo de LUFS da exportação em
+2 passes (mede com loudnorm print_format=json e aplica o ganho exato), com teto de pico de -1 dBTP."""
 from __future__ import annotations
 
+import json
+import math
+import re
 import subprocess
 import wave
 from pathlib import Path
@@ -10,6 +17,14 @@ import numpy as np
 from .config import ROOT, load
 
 SR = 48000
+
+
+def cfg_audio() -> dict:
+    """config/audio.yaml (sem o arquivo, os padrões do código)."""
+    try:
+        return load("audio") or {}
+    except Exception:
+        return {}
 
 
 def ler_audio(arquivo: Path, duracao: float | None = None) -> np.ndarray:
@@ -124,21 +139,73 @@ def colocar(buf: np.ndarray, clip: np.ndarray, em: float, ganho_db: float) -> No
     if i >= len(buf):
         return
     c = clip * db(ganho_db)
+    if i < 0:                                   # começa antes do vídeo: entra já no meio
+        c, i = c[-i:], 0
     e = min(len(buf), i + len(c))
-    buf[i:e] += c[: e - i]
+    c = c[: e - i]
+    if e - i < len(clip) and len(c):           # cortado no fim do vídeo: sai com fade curtíssimo, sem estalo
+        c = bordas_suaves(c, entrada=False)
+    buf[i:e] += c
 
 
-def envelope_fala(voz: np.ndarray, janela_s: float = 0.25) -> np.ndarray:
-    """0..1 indicando presença de fala (para o ducking)."""
-    mono = np.abs(voz).mean(1)
-    n = max(1, int(janela_s * SR))
-    k = np.ones(n) / n
-    rms = np.sqrt(np.convolve(mono ** 2, k, mode="same"))
-    limiar = max(0.01, np.percentile(rms, 60) * 0.5)
-    pres = np.clip((rms - limiar) / (limiar * 2), 0, 1)
-    # suaviza ataque/soltura
-    k2 = np.ones(int(0.4 * SR)) / int(0.4 * SR)
-    return np.clip(np.convolve(pres, k2, mode="same") * 1.6, 0, 1)
+def bordas_suaves(a: np.ndarray, ms: float | None = None, entrada: bool = True, saida: bool = True) -> np.ndarray:
+    """Fade curtíssimo (config/audio.yaml > mix.fade_emenda_ms) nas pontas: emenda sem estalo."""
+    if ms is None:
+        ms = float((cfg_audio().get("mix") or {}).get("fade_emenda_ms", 12))
+    k = min(len(a) // 2, int(ms / 1000 * SR))
+    if k < 2:
+        return a
+    a = np.array(a, dtype=np.float32, copy=True)
+    rampa = np.linspace(0.0, 1.0, k, dtype=np.float32)[:, None] if a.ndim == 2 else np.linspace(0.0, 1.0, k, dtype=np.float32)
+    if entrada:
+        a[:k] *= rampa
+    if saida:
+        a[-k:] *= rampa[::-1]
+    return a
+
+
+def envelope_fala(voz: np.ndarray, janela_s: float = 0.25, ataque_s: float | None = None,
+                  soltura_s: float | None = None) -> np.ndarray:
+    """0..1 indicando presença de fala (para o ducking), por amostra.
+
+    Mede em quadros de 20 ms: fala = quadro acima do meio do caminho (em dB) entre o ruído de fundo e a fala do
+    próprio vídeo. A trilha começa a abaixar um pouco antes da palavra (o mixer já sabe o que vem: ataque_s) e volta
+    devagar na pausa (soltura_s), sem bombear entre as palavras (config/audio.yaml > trilha)."""
+    c = cfg_audio().get("trilha") or {}
+    ataque_s = float(c.get("ataque_s", 0.08) if ataque_s is None else ataque_s)
+    soltura_s = float(c.get("soltura_s", 0.45) if soltura_s is None else soltura_s)
+    n = len(voz)
+    if not n:
+        return np.zeros(0, np.float32)
+    mono = voz.mean(1) if voz.ndim == 2 else voz
+    hop = int(0.02 * SR)
+    nq = max(1, n // hop)
+    q = mono[: nq * hop].reshape(nq, hop) if n >= hop else mono.reshape(1, -1)
+    rms_db = 20 * np.log10(np.sqrt((q.astype(np.float64) ** 2).mean(1)) + 1e-9)
+    # janela_s: suavização curta do nível (como antes), para uma sílaba fraca não abrir buraco
+    k = max(1, int(round(janela_s / 0.02 / 2)))
+    if k > 1 and nq > k:
+        rms_db = 10 * np.log10(np.convolve(10 ** (rms_db / 10), np.ones(k) / k, mode="same") + 1e-12)
+    validos = rms_db[rms_db > -100]
+    if len(validos) < 2:
+        return np.zeros(n, np.float32)
+    ruido, fala = np.percentile(validos, 10), np.percentile(validos, 90)
+    limiar = max(-50.0, ruido + 0.5 * max(fala - ruido, 6.0)) if fala - ruido >= 6 else max(-40.0, fala - 6)
+    pres = np.clip((rms_db - (limiar - 3)) / 6.0, 0, 1)
+    # ataque antecipado: máximo dos próximos quadros (olha à frente)
+    ka = max(0, int(round(ataque_s / 0.02)))
+    if ka:
+        pad = np.concatenate([pres, np.zeros(ka)])
+        pres = np.lib.stride_tricks.sliding_window_view(pad, ka + 1).max(1)[:nq]
+    # soltura lenta: decai com constante soltura_s (sobe na hora, desce devagar)
+    a_dn = 1 - math.exp(-0.02 / max(soltura_s, 0.02))
+    out = np.empty(nq)
+    g = 0.0
+    for i, x in enumerate(pres):
+        g = x if x > g else g + (x - g) * a_dn
+        out[i] = g
+    centros = (np.arange(nq) + 0.5) * hop
+    return np.interp(np.arange(n), centros, out).astype(np.float32)
 
 
 def mixar(duracao: float, voz: np.ndarray | None, eventos: list, usar_trilha: bool = True,
@@ -175,4 +242,58 @@ def mixar(duracao: float, voz: np.ndarray | None, eventos: list, usar_trilha: bo
         mix += tr * (fade_in * fade_out)[:, None]
     for em, nome, g in eventos:
         colocar(mix, sfx(nome), em, g)
+    return com_teto(mix)
+
+
+def com_teto(mix: np.ndarray, teto_dbfs: float | None = None) -> np.ndarray:
+    """Se a soma de voz, trilha e SFX passar do teto (config/audio.yaml > mix.teto_dbfs), abaixa tudo junto: o
+    equilíbrio fica igual e nada distorce ao gravar o WAV (o volume final vem depois, na exportação)."""
+    if teto_dbfs is None:
+        teto_dbfs = float((cfg_audio().get("mix") or {}).get("teto_dbfs", -1.0))
+    if not len(mix):
+        return mix
+    pico = float(np.abs(mix).max())
+    teto = db(teto_dbfs)
+    if pico > teto:
+        mix = (mix * (teto / pico)).astype(np.float32)
     return mix
+
+
+def medir_volume(arquivo: Path, alvo: float = -14.0, tp: float = -1.5, lra: float = 11.0) -> dict | None:
+    """Volume do arquivo (loudnorm print_format=json): {lufs, pico_dbtp, lra, limiar, offset}. None se não deu
+    para medir (sem áudio, silêncio, FFmpeg sem resposta)."""
+    cmd = ["ffmpeg", "-hide_banner", "-nostats", "-i", str(arquivo), "-vn", "-sn", "-dn", "-af",
+           f"loudnorm=I={alvo}:TP={tp}:LRA={lra}:print_format=json", "-f", "null", "-"]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = re.findall(r"\{[^{}]*\"input_i\"[^{}]*\}", r.stderr or "", re.S)
+    if r.returncode != 0 or not m:
+        return None
+    try:
+        d = json.loads(m[-1])
+        out = {"lufs": float(d["input_i"]), "pico_dbtp": float(d["input_tp"]), "lra": float(d["input_lra"]),
+               "limiar": float(d["input_thresh"]), "offset": float(d.get("target_offset", 0.0))}
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not all(math.isfinite(v) for v in out.values()) or out["lufs"] < -70:
+        return None
+    return out
+
+
+def filtro_volume_final(arquivo: Path | None, alvo: float) -> str:
+    """Filtro de volume da exportação: loudnorm no alvo de LUFS com teto de pico (config/audio.yaml > exportacao).
+    Com dois_passes, mede o arquivo antes e passa as medidas ao loudnorm (ganho exato, linear quando os picos
+    deixam); sem medida, o loudnorm de um passo (o de sempre)."""
+    c = cfg_audio().get("exportacao") or {}
+    tp = float(c.get("teto_pico_dbtp", -1.0)) - float(c.get("margem_codec_db", 0.5))
+    lra = float(c.get("lra", 11))
+    um = f"loudnorm=I={float(alvo):g}:TP={tp:g}:LRA={lra:g}"
+    if arquivo is None or not c.get("dois_passes", True):
+        return um
+    m = medir_volume(Path(arquivo), alvo, tp, lra)
+    if not m:
+        return um
+    return (f"{um}:measured_I={m['lufs']:.2f}:measured_TP={m['pico_dbtp']:.2f}:measured_LRA={m['lra']:.2f}:"
+            f"measured_thresh={m['limiar']:.2f}:offset={m['offset']:.2f}:linear=true")

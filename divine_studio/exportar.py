@@ -1,4 +1,5 @@
-"""Exportação final: x264 (slow, tune film, aq-mode=3), loudnorm -16 LUFS e teto de tamanho em 2 passes."""
+"""Exportação final: x264 (slow, tune film, aq-mode=3), volume no alvo de LUFS em 2 passes (-14 Reels, -16 TV,
+teto -1 dBTP) e teto de tamanho em 2 passes."""
 from __future__ import annotations
 
 import os
@@ -10,11 +11,31 @@ from .config import load
 from .ingest import probe, rodar
 
 
-def _audio_args(exp: dict, lufs: float | None = None) -> list:
+def _audio_args(exp: dict, lufs: float | None = None, master: Path | None = None) -> list:
+    """Volume final no alvo de LUFS (-14 Reels, -16 TV) com teto de pico de -1 dBTP: com o master, mede antes e
+    aplica o ganho exato (2 passes, config/audio.yaml > exportacao); sem ele, o loudnorm de um passo."""
+    from .audio import filtro_volume_final
     a = exp["audio"]
     alvo = lufs if lufs is not None else a["lufs_alvo"]
-    return ["-af", f"loudnorm=I={alvo}:TP=-1.5:LRA=9", "-c:a", a["codec"], "-b:a", a["bitrate"],
-            "-ar", str(a["taxa"])]
+    if master is None:
+        af = filtro_volume_final(None, alvo)
+    else:                                                # mede uma vez por master (o 2º passe reaproveita)
+        try:
+            st = Path(master).stat()
+            chave = (str(master), st.st_mtime_ns, st.st_size, alvo)
+        except OSError:
+            chave = None
+        af = _VOLUME.get(chave) if chave else None
+        if af is None:
+            af = filtro_volume_final(master, alvo)
+            if chave:
+                while len(_VOLUME) >= 16:
+                    _VOLUME.pop(next(iter(_VOLUME)), None)
+                _VOLUME[chave] = af
+    return ["-af", af, "-c:a", a["codec"], "-b:a", a["bitrate"], "-ar", str(a["taxa"])]
+
+
+_VOLUME: dict = {}
 
 
 def exportar(master: Path, saida: Path, alta_qualidade: bool = False, limite_mb: float | None = None,
@@ -37,7 +58,7 @@ def exportar(master: Path, saida: Path, alta_qualidade: bool = False, limite_mb:
         q = ["-crf", str(v["crf"])]
     comum = ["-pix_fmt", v["pix_fmt"], "-movflags", "+faststart"]
     rodar(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(master), *codec, *q, *comum,
-           *_audio_args(exp, exp['audio'].get('lufs_tv', -16) if tv else None), str(saida)])
+           *_audio_args(exp, exp['audio'].get('lufs_tv', -16) if tv else None, master), str(saida)])
 
     mb = saida.stat().st_size / 1e6
     dois_passes = False
@@ -56,7 +77,7 @@ def exportar(master: Path, saida: Path, alta_qualidade: bool = False, limite_mb:
                    *comum, "-an", "-f", "mp4", os.devnull])
             dois = saida.with_name(f".tmp2_{final.name}")
             rodar(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(master), *p2, "-b:v", f"{kbps}k",
-                   *comum, *_audio_args(exp, exp['audio'].get('lufs_tv', -16) if tv else None), str(dois)])
+                   *comum, *_audio_args(exp, exp['audio'].get('lufs_tv', -16) if tv else None, master), str(dois)])
             os.replace(dois, saida)
         mb = saida.stat().st_size / 1e6
         dois_passes = True

@@ -1,4 +1,5 @@
-"""Limpeza de voz: highpass, redução de ruído e compressor suave. O loudnorm −16 LUFS fica na exportação.
+"""Limpeza de voz: highpass, redução de ruído calibrada pelo ruído medido no próprio vídeo, de-esser, compressor
+suave e presença; depois a fala é nivelada (config/audio.yaml > voz). O volume final (LUFS) fica na exportação.
 
 Modos (projeto.yaml, audio.limpeza; padrão em config/preferencias.yaml, voz.modo):
   auto        mede o ruído de fundo e escolhe sozinho
@@ -55,22 +56,70 @@ def escolher_modo(medida: dict) -> str:
     return "minima"
 
 
-def _filtros(modo: str) -> str:
+def _cfg_pro() -> dict:
+    """config/audio.yaml > voz (áudio profissional automático)."""
+    from .audio import cfg_audio
+    return cfg_audio().get("voz") or {}
+
+
+def _afftdn(forca: str, medida: dict | None = None) -> str:
+    """Redução de ruído calibrada pelo ruído medido nas pausas do próprio vídeo (nf = piso medido, dentro dos
+    limites do afftdn); sem medida, os valores fixos de antes."""
+    c = _cfg_pro()
+    nr = float((c.get("reducao_db") or {}).get(forca, 12 if forca == "leve" else 20))
+    if not (medida and c.get("ruido_pelo_video", True) and float(medida.get("ruido_db", -90)) > -90):
+        return f"afftdn=nr={nr:g}:nf={-30 if forca == 'leve' else -36}:tn=1"
+    # medido: piso fixo no ruído real (o rastreio tn=1 quase não reduzia nada nos testes: 2 dB contra 9 dB)
+    nf = min(max(float(medida["ruido_db"]), float(c.get("piso_min_db", -80))), float(c.get("piso_max_db", -25)))
+    return f"afftdn=nr={nr:g}:nf={nf:.0f}"
+
+
+def _pre_ganho(medida: dict | None) -> str:
+    """Fala no nível de trabalho antes do compressor: o compressor suave age igual em gravação baixa ou alta."""
+    c = _cfg_pro()
+    if not medida or not c.get("nivelar_fala", True) or float(medida.get("fala_db", -90)) < -60:
+        return ""
+    g = min(float(c.get("fala_alvo_dbfs", -18)) - float(medida["fala_db"]), float(c.get("ganho_max_db", 18)))
+    g = max(-24.0, g)
+    return f"volume={g:.1f}dB," if abs(g) >= 0.5 else ""
+
+
+def _filtros(modo: str, medida: dict | None = None) -> str:
     cfg = _cfg()
     hp = f"highpass=f={cfg.get('highpass_hz', 80)},lowpass=f=14000"
     # cadeia de voz da skill divine-video-pro: corpo, presença, sem chiado de "s", compressão e limitador
     eq = "equalizer=f=200:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=2.5"
     fim = "deesser=i=0.4,acompressor=threshold=-20dB:ratio=3:attack=8:release=120:makeup=3,alimiter=limit=0.95"
+    g = _pre_ganho(medida)
     if modo == "minima":
-        return f"{hp},{eq},{fim}"
+        return f"{hp},{g}{eq},{fim}"
     if modo == "leve":
-        return f"{hp},afftdn=nr=12:nf=-30:tn=1,{eq},{fim}"
+        return f"{hp},{_afftdn('leve', medida)},{g}{eq},{fim}"
     if modo == "forte":
         modelo = ROOT / cfg.get("modelo_rnnoise", "config/rnnoise/sh.rnnn")
         if modelo.exists():
-            return f"{hp},arnndn=m='{modelo}':mix=0.85,{eq},{fim}"
-        return f"{hp},afftdn=nr=18:nf=-36:tn=1,{eq},{fim}"
+            return f"{hp},arnndn=m='{modelo}':mix=0.85,{g}{eq},{fim}"
+        return f"{hp},{_afftdn('forte', medida)},{g}{eq},{fim}"
     raise ValueError(modo)
+
+
+def nivelar(audio: np.ndarray) -> tuple:
+    """Fala no nível de referência antes da mixagem (config/audio.yaml > voz.fala_alvo_dbfs): grave baixo ou alto,
+    a trilha e os SFX ficam sempre abaixo da voz. Nunca sobe mais que ganho_max_db nem passa de pico_max_dbfs.
+    -> (áudio, ganho em dB)."""
+    c = _cfg_pro()
+    if not c.get("nivelar_fala", True) or not len(audio):
+        return audio, 0.0
+    m = medir_ruido(audio)
+    if m["fala_db"] < -60:
+        return audio, 0.0
+    ganho = float(c.get("fala_alvo_dbfs", -18)) - m["fala_db"]
+    ganho = min(ganho, float(c.get("ganho_max_db", 18)))
+    pico_db = 20 * np.log10(float(np.abs(audio).max()) + 1e-9)
+    ganho = max(-24.0, min(ganho, float(c.get("pico_max_dbfs", -1)) - pico_db))
+    if abs(ganho) < 0.1:
+        return audio, 0.0
+    return (audio * np.float32(10 ** (ganho / 20))).astype(np.float32), round(float(ganho), 1)
 
 
 def _elevenlabs(entrada: Path, saida: Path) -> None:
@@ -108,8 +157,11 @@ def limpar(audio: np.ndarray, modo: str = "auto") -> tuple:
         if modo == "elevenlabs":
             _elevenlabs(ent, sai)
         else:
-            rodar(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(ent), "-af", _filtros(modo),
-                   "-ac", "2", "-ar", str(SR), "-c:a", "pcm_s16le", str(sai)])
+            rodar(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(ent), "-af",
+                   _filtros(modo, medida), "-ac", "2", "-ar", str(SR), "-c:a", "pcm_s16le", str(sai)])
         limpo = ler_audio(sai, len(audio) / SR)
+    limpo, ganho = nivelar(limpo)
+    if ganho:
+        medida = {**medida, "ganho_fala_db": ganho}
     return limpo, modo, medida
 

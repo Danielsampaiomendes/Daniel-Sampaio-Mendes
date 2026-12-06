@@ -1,0 +1,35 @@
+# Áudio profissional automático: o "Melhorar voz", o "Reduzir ruído" e o volume automático do CapCut e do Edits.
+# Tudo é medido no próprio vídeo; o Renato não precisa mexer em nada. Filtro que faltar no FFmpeg do Mac é pulado
+# (ingest.tem_filtro / filtros_seguros) e a edição segue.
+
+voz:
+  # Redução de ruído calibrada pelo ruído medido nas pausas do próprio vídeo (afftdn nf = piso medido)
+  ruido_pelo_video: true
+  piso_min_db: -80            # limites que o afftdn aceita para o piso de ruído
+  piso_max_db: -25
+  reducao_db:                 # quanto o ruído cai (afftdn nr), pela distância entre fala e ruído
+    leve: 12
+    forte: 20
+  # Nível da fala antes da mixagem: a trilha e os SFX ficam sempre abaixo da voz, grave ela baixo ou alto
+  nivelar_fala: true
+  fala_alvo_dbfs: -18         # nível da fala (média dos trechos mais altos, janelas de 50 ms)
+  ganho_max_db: 18            # nunca sobe mais que isso (não acorda o ruído de uma gravação muito baixa)
+  pico_max_dbfs: -1           # e nunca deixa a fala estourar
+
+trilha:
+  # A trilha abaixa sozinha quando a pessoa fala e volta nas pausas (volume e quanto abaixa em preferencias.yaml)
+  ataque_s: 0.08              # abaixa rápido quando a fala começa
+  soltura_s: 0.45             # e volta devagar na pausa, sem "bombear"
+
+mix:
+  teto_dbfs: -1.0             # a mixagem nunca estoura: se passar, tudo abaixa junto (sem distorcer)
+  fade_emenda_ms: 12          # SFX e trechos colados entram e saem sem estalo
+
+exportacao:
+  # Volume final em 2 passes: mede (loudnorm print_format=json) e aplica o ganho exato.
+  # Alvo de LUFS em config/exportacao.yaml (audio.lufs_alvo -14 Reels, audio.lufs_tv -16 TV)
+  dois_passes: true
+  teto_pico_dbtp: -1.0        # nenhum pico acima disso no arquivo final
+  margem_codec_db: 0.5        # o AAC sobe um pouco os picos: o limitador mira o teto menos esta margem
+  lra: 11
+  tolerancia_lu: 1.0          # a exportação confere: o volume final fica a no máximo 1 LU do alvo
