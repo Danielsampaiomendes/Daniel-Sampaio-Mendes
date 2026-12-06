@@ -212,6 +212,42 @@ def test_novo_video_pelo_painel_cria_projeto_na_pasta_certa(servidor):
     assert any(n.endswith("_teste-painel-novo") for n in criados), criados
 
 
+def test_nova_edicao_e_soltar_o_bruto(servidor):
+    """O caminho do Renato: "Novo vídeo" com o tema, soltar o bruto (envio em partes) e ver o vídeo no projeto."""
+    base = servidor["base"]
+    st, r = _json(base, "/api/nova_edicao", {"tipo": "video", "titulo": "Teste soltar bruto"})
+    assert st == 200, r
+    nome = r["nome"]
+    video = (servidor["pasta"] / "bruto" / "IMG_0001.mp4").read_bytes()
+    req = urllib.request.Request(f"{base}/api/upload?p={urllib.parse.quote(nome)}&nome=IMG_0002.mp4", data=video,
+                                 method="POST", headers={"Content-Type": "application/octet-stream"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        assert resp.status == 200 and json.loads(resp.read())["arquivo"] == "bruto/IMG_0002.mp4"
+    assert (servidor["projetos"] / nome / "bruto" / "IMG_0002.mp4").read_bytes() == video
+    assert not list((servidor["projetos"] / nome / "bruto").glob(".*parcial"))
+    st, lista = _json(base, "/api/projetos")
+    assert any(x["nome"] == nome and x["brutos"] == 1 for x in lista)
+    st, r = _json(base, "/api/nova_edicao", {"tipo": "video", "titulo": "   "})
+    assert st == 400 and r.get("erro")                      # sem tema: frase clara, nada criado
+    # arquivo que não é vídeo nem foto é recusado com frase clara
+    req = urllib.request.Request(f"{base}/api/upload?p={urllib.parse.quote(nome)}&nome=nota.txt", data=b"x",
+                                 method="POST")
+    try:
+        urllib.request.urlopen(req, timeout=30)
+        raise AssertionError("aceitou .txt como bruto")
+    except urllib.error.HTTPError as e:
+        assert e.code == 400 and json.loads(e.read())["erro"]
+
+
+def test_criar_projeto_pela_sugestao_da_ia(servidor):
+    """Botão "Criar projeto" de uma sugestão em Ideias e IA (ia.js): também caía no UnboundLocalError (erro 500)."""
+    st, r = _json(servidor["base"], "/api/ia/criar_projeto",
+                  {"sugestao": {"ideia_projeto": {"titulo": "Ideia sintética da IA"}}})
+    assert st == 200, r
+    assert r["nome"].endswith("_ideia-sintetica-da-ia")
+    assert (servidor["projetos"] / r["nome"] / "projeto.yaml").is_file()
+
+
 def test_tarefa_em_segundo_plano_comeca_e_para(servidor):
     """O botão de prévia dispara uma tarefa; o painel acompanha e o Parar encerra sem deixar nada rodando."""
     base = servidor["base"]

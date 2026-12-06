@@ -2063,7 +2063,7 @@ class Painel(BaseHTTPRequestHandler):
                 from . import assistente
                 sug = dados["sugestao"]
                 ideia = sug.get("ideia_projeto") or {}
-                nome = novo(ideia.get("titulo") or "ideia da IA")
+                nome = criar_projeto(ideia.get("titulo") or "ideia da IA")
                 pasta = _pasta(nome)
                 if ideia.get("template"):
                     salvar_yaml(nome, trocar_campo((pasta / "projeto.yaml").read_text(encoding="utf-8"), "template",
