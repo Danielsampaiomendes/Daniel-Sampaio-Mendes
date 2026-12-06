@@ -140,14 +140,16 @@ def _tomadas_repetidas(palavras: list, norm: list, fora: dict, cfg: dict) -> Non
     k = 0
     while k + 1 < len(frases):
         f1, f2 = [norm[x] for x in frases[k]], [norm[x] for x in frases[k + 1]]
-        if len(f1) >= 2 and f1[:2] == f2[:2] and _cobertura(f1, f2) >= cobertura_min:
-            if len(f2) < boa * len(f1):                 # a de depois foi abandonada no meio
-                for x in frases[k + 1]:
+        if len(f1) >= 2 and f1[:2] == f2[:2]:
+            if len(f2) < boa * len(f1):
+                if _cobertura(f2, f1) >= cobertura_min:     # a de depois é o começo da anterior, largado no meio
+                    for x in frases[k + 1]:
+                        fora.setdefault(x, "take repetido")
+                    del frases[k + 1]
+                    continue
+            elif _cobertura(f1, f2) >= cobertura_min:
+                for x in frases[k]:
                     fora.setdefault(x, "take repetido")
-                del frases[k + 1]
-                continue
-            for x in frases[k]:
-                fora.setdefault(x, "take repetido")
         k += 1
 
 

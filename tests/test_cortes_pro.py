@@ -239,3 +239,11 @@ def test_hook_de_uma_palavra_nao_volta_a_pausa():
     segs = corte.segmentos(pal, {}, 0, 4, gancho=True)
     assert len(segs) == 2
     _nenhuma_palavra_cortada_no_meio(pal, {}, segs)
+
+
+def test_recomeco_de_duas_palavras_largado_depois_da_frase_boa_sai():
+    pal = _pal("A pele fica mais firme e bonita.") + _pal("A pele...", inicio=3.0) + _pal("Agende sua avaliação.", inicio=5.0)
+    fora = corte.marcar_remocoes(pal)
+    assert _saiu(pal, fora) == ["A", "pele..."]
+    pal = _pal("A pele fica mais firme e bonita.") + _pal("A pele agradece.", inicio=3.0)   # frase curta de verdade
+    assert not corte.marcar_remocoes(pal)
