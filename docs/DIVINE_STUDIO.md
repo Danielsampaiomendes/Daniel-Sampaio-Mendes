@@ -4,7 +4,7 @@ Ferramenta de edição de vídeo da Divine Medical Spa. Transforma os brutos em 
 
 ## Nível Edits e CapCut: design, fluxo, edição e imagens (06/12/2026)
 
-Treze frentes (dez e depois mais três) trabalharam em paralelo para o Divine Studio chegar ao nível do Edits e do CapCut: visual de app
+Quinze frentes (dez, depois mais três e no fim mais duas) trabalharam em paralelo para o Divine Studio chegar ao nível do Edits e do CapCut: visual de app
 profissional, um caminho só do bruto ao post, corte, legenda e áudio automáticos de editor, linha do tempo com atalhos
 e desfazer, editor de fotos, exportação mais rápida e o app aprendendo com o que você muda à mão.
 
@@ -129,6 +129,13 @@ e desfazer, editor de fotos, exportação mais rápida e o app aprendendo com o 
   mais que o valor que a edição automática põe sozinha, mas nunca religam um recurso desligado no projeto. Para testar
   sem modelo de transcrição, `DIVINE_TRANSCRICAO_TESTE=<arquivo .json de palavras>` conta como motor (no Mac a variável
   não existe e nada muda).
+- **Toque e visibilidade**: no iPhone os pontos "!" da linha do tempo respondem a um toque de 44 px, e a faixa de
+  ferramentas (Dividir, Efeitos...) mostra um degradê na borda direita quando há mais botões para deslizar. No Mac,
+  com "Mais ferramentas" ligado, o Atualizar aparece só como ⟳ e fica sempre à vista na borda direita do menu, ao
+  lado do Modo simples.
+- **O que o app está aprendendo**: no cartão Ideia e pedidos, embaixo de "★ O que já aprendi com você", cada mudança
+  que você fez à mão em 1 vídeo aparece numa linha discreta: "Aprendendo: ... (falta mais 1 vídeo)". Quando você
+  fizer a mesma mudança em outro vídeo, ela vira padrão e ganha o botão Esquecer.
 - **Testado aqui, confira no Mac**: tudo foi testado com vídeos sintéticos, no navegador do servidor e no iPhone
   emulado. Na primeira edição real, confira a voz (áudio novo), a legenda e o tempo da exportação no Mac.
 
