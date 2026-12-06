@@ -860,7 +860,7 @@ function acompanhar(job, titulo) {
     const parada = Math.floor((Date.now() - mudouEm) / 60000);      // minutos sem nenhuma linha nova
     $("#t-tempo").innerHTML = e.estado === "rodando" ? `${e.segundos}s` + (parada >= 3 ? ` <span class="estado-erro">sem novidade há ${parada} min: se travou, toque em parar</span>` : "")
       : `<span class="estado-${e.estado === "parado" ? "erro" : e.estado}">${e.estado === "ok" ? "pronto" : e.estado === "parado" ? "parada por você" : "parou com erro"}</span> em ${e.segundos}s`;
-    $("#t-barra").style.width = e.progresso ? `${Math.min(100, 100 * e.progresso[0] / e.progresso[1])}%` : (e.estado === "rodando" ? "8%" : "100%");
+    $("#t-barra").style.width = e.porcentagem != null ? `${Math.min(100, e.porcentagem)}%` : e.progresso ? `${Math.min(100, 100 * e.progresso[0] / e.progresso[1])}%` : (e.estado === "rodando" ? "8%" : "100%");
     if (e.estado === "rodando") setTimeout(tick, 1200);
     else {
       jobAtivo = null;

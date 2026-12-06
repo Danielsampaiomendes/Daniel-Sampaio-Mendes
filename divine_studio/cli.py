@@ -326,7 +326,10 @@ def cmd_editar(a):
 
     # rodízio decidido uma vez por projeto e guardado: a final sai igual à prévia que foi aprovada
     arq_rod = trabalho / "rodizio_escolhido.json"
-    guardado = json.loads(arq_rod.read_text(encoding="utf-8")) if arq_rod.exists() else {}
+    try:
+        guardado = json.loads(arq_rod.read_text(encoding="utf-8")) if arq_rod.exists() else {}
+    except (OSError, ValueError):
+        guardado = {}
     def _g(campo):
         return [v.get(campo) or (guardado.get(v.get("nome", f"V{k + 1}")) or {}).get(campo)
                 for k, v in enumerate(versoes)]
@@ -364,9 +367,16 @@ def cmd_editar(a):
                          ocupados=[a_ + f_ for a_, f_ in zip(sfx_a, sfx_f)])
     if p.get("sfx_automaticos") is False:          # só os sons colocados à mão na linha do tempo
         sfx_a = sfx_f = sfx_t = [[] for _ in versoes]
-    arq_rod.write_text(json.dumps({v.get("nome", f"V{k + 1}"): {
+    texto_rod = json.dumps({v.get("nome", f"V{k + 1}"): {
         "fontes": fontes[k], "sfx_abertura": sfx_a[k], "sfx_fechamento": sfx_f[k], "sfx_transicao": sfx_t[k]}
-        for k, v in enumerate(versoes)}, indent=1, ensure_ascii=False), encoding="utf-8")
+        for k, v in enumerate(versoes)}, indent=1, ensure_ascii=False)
+    try:
+        mudou = not arq_rod.exists() or arq_rod.read_text(encoding="utf-8") != texto_rod
+    except OSError:
+        mudou = True
+    if mudou:                                  # troca atômica: os renders em paralelo releem este arquivo
+        from .guardar import gravar_texto
+        gravar_texto(arq_rod, texto_rod)
 
     aud = p.get("audio") or {}
     voz = ler_audio(base, dur) if aud.get("original", True) else None

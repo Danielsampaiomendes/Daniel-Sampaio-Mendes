@@ -63,6 +63,11 @@ function fxEstimar(e, etapa) {
   if (e.acao === "final" && e.progresso) f = Math.max(f, 0.1 + 0.8 * Math.min(1, e.progresso[0] / Math.max(0.1, e.progresso[1])));
   const r = fxRender(e);
   if (r.total && etapa.peso >= 0.25 && etapa.peso < 0.9) f = Math.max(f, 0.25 + 0.7 * r.prontas / r.total);
+  if (e.porcentagem != null) {                 // porcentagem real (quadros do render e -progress do FFmpeg), média das versões
+    const p = Math.min(1, Math.max(0, e.porcentagem / 100));
+    if (e.acao === "final") f = Math.max(f, 0.1 + 0.85 * p);
+    else if (etapa.peso >= 0.25 && etapa.peso < 0.9) f = Math.max(f, 0.25 + 0.7 * p);
+  }
   f = Math.max(f, fx.maxF[e.id] || 0);          // renders em paralelo recomeçam a contagem: a barra nunca volta
   fx.maxF[e.id] = f;
   const tipico = FX_TIPICO[e.acao] || 90;

@@ -2,6 +2,110 @@
 
 Ferramenta de edição de vídeo da Divine Medical Spa. Transforma os brutos em 3 versões prontas para postar, aplicando sozinha a marca, o template suave/glamour, o rodízio de fontes e SFX, a trilha original e o revisor de compliance.
 
+## Nível Edits e CapCut: design, fluxo, edição e imagens (06/12/2026)
+
+Dez frentes trabalharam ao mesmo tempo para o Divine Studio chegar ao nível do Edits e do CapCut: visual de app
+profissional, um caminho só do bruto ao post, corte, legenda e áudio automáticos de editor, linha do tempo com atalhos
+e desfazer, editor de fotos, exportação mais rápida e o app aprendendo com o que você muda à mão.
+
+- **Visual Liquid Glass no painel**: fundo preto profundo com brilho dourado suave, cartões de vidro com aro duplo e
+  botões em três níveis (dourado para a ação principal, vidro para as secundárias e link discreto). Foco pelo teclado
+  visível, avisos e janelas de vidro com desfoque e barras de progresso de ouro líquido. No iPhone, a barra de baixo
+  marca o item ativo com uma pílula dourada, os toques têm no mínimo 44 px e o conteúdo respeita o entalhe e a barra
+  de início. Quem pede menos movimento no sistema vê o painel sem animações. As fontes da marca (Poppins, Lora e
+  Cormorant Garamond) vêm de `Biblioteca_Fontes/ttf` pelo endereço `/fontes.css`, que só lista as que existem; sem a
+  pasta, o painel usa a fonte do sistema. Os tokens de design (cores, espaçamentos, raios, sombras, letras e tempos de
+  animação) ficam no `:root` de `divine_studio/web/estilo.css`; para telas novas há `.esqueleto` (carregando),
+  `.estado-vazio`, `.giro-ouro` e `.botao-discreto`.
+- **Um caminho só, do bruto ao post**: a tela do projeto mostra uma ação principal por vez. Sem bruto, "Escolha o
+  vídeo bruto"; com bruto, "Criar edição"; editando, o andamento com a etapa, a porcentagem real, quantas versões já
+  ficaram prontas e quanto falta (com aviso quando o Mac está lento); pronto, as 3 versões lado a lado com "Aprovar
+  esta" logo abaixo de cada uma; aprovada, "Postar" em um toque. Com erro, um destaque só (Tentar de novo) e uma frase
+  em português simples dizendo o que fazer. O resto continua em "⋯ Mais", sem competir com a ação do momento. No
+  iPhone, o passo a passo fica compacto e vídeo, nome e "Aprovar esta" cabem juntos na tela ao deslizar entre as
+  versões. Tarefa reaberta no meio mostra o nome dela em vez de "tarefa em andamento". Código em `web/fluxo.js`.
+- **Corte automático de editor**: o silêncio longo sai, mas cada fala fica com respiro natural antes (0,2 s) e depois
+  (0,3 s), e nenhum corte cai no meio de uma palavra. Muletas esticadas ("ahn", "éé", "hummm") e gaguejos ("eu eu
+  acho", "o laser o laser", "co- colágeno") saem sem deixar buraco. Errou e repetiu a frase: fica só a última tomada
+  boa; se a nova foi largada no meio, fica a anterior, que estava completa. Ênfase ("muito muito", "já já") e frases
+  parecidas de propósito ficam. Nos 3 primeiros segundos o hook entra direto: a primeira palavra começa logo após o
+  corte e o começo segue o som da voz, para não comer a primeira sílaba. O resumo do que saiu (pausas, muletas,
+  gaguejos e tomadas, em segundos) fica no topo de `trabalho/cortes.md`. Saiu algo bom: `manter_trechos: ["frase
+  exata"]` no projeto.yaml; ficou algo ruim: `remover_trechos`. Regras em `config/edicao.yaml > corte` (as antigas de
+  `preferencias.yaml > corte` continuam valendo por cima). No Vídeo Épico, a transição com whoosh entra só na troca de
+  tomada; o corte de muleta ou gaguejo no meio da frase fica seco (`config/viral.yaml > modos.epico.nos_cortes_minimo_s`).
+- **Legendas da fala de nível CapCut** (`legendas: true`): saem da tela "né", "ahn", "éé", o "tipo" de enrolação e as
+  repetições gaguejadas, sem mexer no áudio. Nomes da marca e das tecnologias saem sempre escritos certo (Divine,
+  Endolaser, CO2, HIPRO, CMSlim, Bumbum Up, Dr. Daniel Mendes, Av. Paulista...) e nada é acrescentado ao que foi
+  falado. No máximo 2 linhas equilibradas, com o limite de letras medido na fonte e na largura da tela; a linha de cima
+  não termina em "de" ou "que", e nome, número e unidade nunca se separam ("30 minutos", "Dr. Daniel"). Cada bloco fica
+  o tempo de ler (17 letras por segundo) e blocos colados emendam sem a placa piscar. No Glass Glow, a palavra falada
+  acende e uma PALAVRA-CHAVE dourada por bloco aparece em Poppins Bold caixa alta, com entrada sutil (`entrada.tipo`:
+  subir, fade ou nenhuma). A legenda fica sempre fora das zonas mortas do Reels, e a faixa Legendas do Estúdio mostra
+  os mesmos blocos do vídeo. Regras e dicionário em `config/legenda.yaml > fala`: para acrescentar um nome, escreva a
+  grafia certa e os jeitos que a transcrição costuma escrever.
+- **Áudio profissional automático**: o app faz sozinho o que o "Melhorar voz", o "Reduzir ruído" e o volume automático
+  do CapCut e do Edits fazem, sem botão. Mede o ruído nas pausas do próprio vídeo e calibra a redução por ele, nivela a
+  fala antes da mixagem, passa a voz pelo de-esser, pelo compressor suave e pela presença, e abaixa a trilha sozinha
+  enquanto a pessoa fala (ela volta nas pausas, sem bombear). A mixagem fica sempre abaixo de -1 dBFS e a exportação
+  sai em 2 passes no volume certo: -14 LUFS para Reels, Stories e Feed e -16 LUFS para a TV, com pico de no máximo
+  -1 dBTP. Começo e fim do vídeo, SFX e gravações de dublagem entram e saem sem estalo. Regras em `config/audio.yaml`;
+  alvos de LUFS em `config/exportacao.yaml`; volume da trilha em `config/preferencias.yaml > trilha`. Filtro que faltar
+  no FFmpeg do Mac é pulado sem derrubar a edição.
+- **Linha do tempo de editor profissional**: na aba Ajustar e no Estúdio, tudo o que você muda na linha do tempo e no
+  inspetor pode ser desfeito com ⌘Z e refeito com ⇧⌘Z, ou pelos botões ↶ ↷ ao lado do zoom (também no iPhone).
+  Atalhos: espaço toca e pausa; J, K e L voltam, pausam e avançam (de novo para 2x e 4x); ← → andam um quadro (com
+  Shift, 1 s); ↑ ↓ pulam para o corte, a marca ou a palavra vizinha; I e O mudam o começo e o fim do item escolhido
+  (sem item, marcam um trecho que o espaço toca sozinho); S divide o clipe; Delete apaga; Esc tira a seleção; + e −
+  aproximam e afastam; \ cabe o vídeo inteiro; N liga e desliga o ímã; ? mostra a lista. Nenhuma tecla age com o
+  cursor num campo de texto. Zoom também por ⌘ e a roda do mouse, pela pinça no trackpad e no iPhone e pelo controle
+  deslizante. O ímã (🧲) gruda o que você arrasta na agulha, nos cortes, nas bordas dos outros efeitos e no começo e
+  fim de cada palavra. A faixa Áudio mostra a forma de onda depois da primeira prévia (rota `/api/picos`,
+  `divine_studio/timeline.py`, cache em `trabalho/picos_*.json`). Efeitos e clipes escolhidos ganham bordas douradas:
+  arraste a borda para aparar. ⌘S com a linha do tempo na tela salva uma vez só. Regras em
+  `config/estudio.yaml > linha_do_tempo`.
+- **Editar foto** (botão no menu, no Mac e no iPhone): solte uma foto do Mac ou do iPhone, ou escolha uma do acervo,
+  e ela vira Feed 4:5, Stories 9:16, Quadrado e Capa do Reels de uma vez. Arraste a foto para enquadrar cada formato e
+  use o zoom; "◎ Ponto de foco" (toque no rosto) centraliza todos. Exposição, contraste, saturação, temperatura,
+  nitidez e vinheta aparecem ao vivo e saem iguais no arquivo final; "✦ Auto" acerta luz e contraste sem mudar a cor
+  natural. O texto Liquid Glass (frase, PALAVRA-CHAVE dourada e fecho em itálico) vai num cartão de vidro escuro ou
+  claro, embaixo, no meio ou no alto, e passa pelo revisor de compliance; o logo Divine discreto pode ser desligado.
+  Na Capa do Reels a tela marca as zonas mortas e a área que aparece na grade do perfil (3:4). "Ver como sai" mostra o
+  arquivo final e "Exportar todos os formatos" grava os JPG em `entregas/AAAA-MM/Fotos`. Foto marcada como antes e
+  depois (ou com "antes" e "depois" no nome) não sai para postar. Regras em `config/imagem.yaml`; código em
+  `divine_studio/imagem.py`, `web/imagem.js` e `web/imagem.css`; fotos e edições em `projetos/.imagens/`, fora do Git.
+- **Exportação mais rápida e pronta para o Instagram**: a final sai em H.264 High, yuv420p, 1080x1920 a 30 fps
+  constantes, com a cor marcada em bt709 (o dourado da marca sai exato nos players) e o índice no começo do arquivo
+  (+faststart). No Mac, o app usa o codificador de hardware (`h264_videotoolbox`) quando o FFmpeg tem, numa taxa de
+  qualidade equivalente e nunca acima do `limite_mb`; se ele falhar, refaz sozinho no libx264 e avisa no log (para
+  desligar: `video.hardware: nao` em `config/exportacao.yaml`). A prévia (`editar --rapido`) sai em 720 de largura com
+  presets leves, com menos da metade do trabalho de exportação e arquivo menor (regras em `previa:`); a final não
+  muda. As camadas de texto só são misturadas onde aparecem (mesmo resultado, pixel a pixel). As 3 versões renderizam
+  em paralelo também na final, com limite pelos núcleos (`paralelo:`, 2 núcleos por versão e no máximo 3 juntas). O
+  progresso real de cada versão aparece no log como `progresso V1: 42%`, e a tarefa do painel traz a `porcentagem`.
+- **O app aprende com o que você muda à mão**: quando a edição automática termina, o app guarda o plano que montou
+  (`trabalho/plano_auto.yaml`). Quando você aprova, exporta a final ou marca como agendado ou postado, ele compara esse
+  plano com o projeto final e anota o que você mudou: altura e tamanho da legenda, efeitos tirados ou trocados (por
+  tipo), hook da versão 1, volume da trilha, ritmo, efeitos automáticos, trilha e sons ligados ou não, e fontes da
+  versão 1. Uma vez só fica anotada; a mesma mudança em 2 vídeos diferentes (`vira_padrao_em` em
+  `config/aprende_edicoes.yaml`) vira padrão, aparece em "★ O que já aprendi com você" com o botão Esquecer, e a
+  próxima edição automática já sai assim. As Sugestões do projeto mostram o que já virou padrão e o que falta repetir
+  ("faltando mais 1 vídeo vira padrão"). Aprovar de novo o mesmo vídeo não conta duas vezes, final barrada pelo revisor
+  de compliance não ensina nada e padrão esquecido só volta com mais 2 vídeos novos. Anotações em
+  `projetos/.edicoes_observadas.json` (só no Mac); padrões no mesmo `projetos/.padroes_aprendidos.json` dos pedidos.
+  Código em `divine_studio/aprende_edicoes.py`.
+- **Painel testado de ponta a ponta e defeitos corrigidos**: "Criar projeto" de uma sugestão em Ideias e IA e o "Novo
+  vídeo" voltaram a funcionar (davam erro 500). Aprovar um storyboard que ainda não foi gerado responde "gere o
+  storyboard primeiro" e não exporta a final às cegas. Fora da linha do tempo, o ⌘S só grava o texto do projeto.yaml
+  quando ele foi mexido (antes, gravava por cima do que os botões tinham acabado de ajustar). Arquivo novo do visual
+  (CSS, JS, imagens e fontes) colocado direto em `divine_studio/web/` e ligado no `index.html` é servido sozinho, sem
+  lista fixa no `painel.py`. `python3 -m pytest -q tests/test_e2e_painel.py` sobe o painel numa porta livre com um
+  projeto sintético, percorre as rotas das telas, abre o projeto, toca o bruto, salva, cria projeto, solta um bruto,
+  roda uma tarefa e o Parar, e confere que toda rota `/api` chamada pelas telas existe, sem tocar a pasta `projetos/`
+  de verdade. Sem FFmpeg, os testes que precisam do vídeo pulam com o motivo.
+- **Testado aqui, confira no Mac**: tudo foi testado com vídeos sintéticos, no navegador do servidor e no iPhone
+  emulado. Na primeira edição real, confira a voz (áudio novo), a legenda e o tempo da exportação no Mac.
+
 ## Pedidos precisos e o que o app aprende com você (21/11/2026)
 
 - **Vários pedidos de uma vez, como você fala**: "aos 10 segundos tira o efeito e aos 12 troca o texto por Pele firme"
