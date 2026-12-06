@@ -1,0 +1,71 @@
+/* Fluxo simples do projeto (fluxo.js): uma ação principal por estado, progresso em palavras, erro que diz o que fazer.
+   iPhone primeiro: botões para o polegar (52 px), versões lado a lado deslizando com o dedo, nada vaza da tela. */
+
+.proximo-passo .fx-principal { min-height: 52px; min-width: 240px; padding: 12px 22px; font-size: 17px; font-weight: 600; border-radius: 14px; }
+.proximo-passo button.fx-principal:disabled { opacity: .45; cursor: default; }
+
+/* ⋯ Mais: o que não é a ação principal, agrupado (nada some) */
+.fx-mais { margin-top: 10px; }
+.fx-mais > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--linha); border-radius: 999px;
+  color: var(--apagado); cursor: pointer; list-style: none; user-select: none; }
+.fx-mais > summary::-webkit-details-marker { display: none; }
+.fx-mais[open] > summary { color: var(--dourado); border-color: var(--dourado2); }
+.fx-mais-menu { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 10px; max-width: 420px; }
+.fx-mais-menu button { min-height: 44px; text-align: left; border-radius: 12px; }
+.fx-mais-menu .check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+
+/* tarefa rodando: a etapa em palavras e quanto falta */
+.fx-progresso { display: flex; flex-direction: column; gap: 10px; }
+.fx-prog-topo { display: flex; gap: 12px; align-items: center; }
+.fx-prog-topo b { color: var(--branco); }
+.fx-progresso .giro { flex-shrink: 0; width: 24px; height: 24px; border: 3px solid #ccbd9140; border-top-color: var(--dourado); border-radius: 50%; animation: giro 1s linear infinite; }
+.fx-etapa { color: var(--dourado); font-size: 15px; }
+.fx-barra { height: 8px; border-radius: 999px; background: #ccbd9122; overflow: hidden; }
+.fx-barra i { display: block; height: 100%; width: 4%; background: var(--dourado); border-radius: 999px; transition: width .8s ease; }
+.fx-prog-rodape { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--texto); }
+.fx-prog-rodape #fx-decorrido { color: var(--apagado); }
+.fx-progresso .dica { margin: 0; }
+
+/* erro em português simples, com o que fazer */
+.fx-erro { display: flex; flex-direction: column; gap: 6px; border-left: 3px solid var(--erro); background: #e0866f15; border-radius: 8px; padding: 10px 12px; }
+.fx-erro b { color: var(--branco); }
+
+/* pronto: as versões lado a lado para comparar */
+.proximo-passo[data-estado="pronto"] .pp-versoes { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.pp-postar-acoes .fx-mais-menu button { min-width: 0; width: 100%; }
+
+@media (max-width: 700px) {
+  .proximo-passo { padding: 14px; }
+  .proximo-passo .fx-principal { width: 100%; min-width: 0; }
+  .proximo-passo .pp-linha > .fx-principal { flex: 1 1 100%; }
+  .fx-mais-menu { max-width: none; }
+  /* versões: deslize com o dedo, a próxima aparece na borda (comparar sem rolar a página inteira) */
+  .proximo-passo .pp-versoes { display: flex; grid-template-columns: none; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px;
+    margin: 12px -14px 0; padding: 0 14px 6px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .proximo-passo .pp-v { flex: 0 0 78%; scroll-snap-align: center; min-width: 0; }
+  .proximo-passo .pp-v video { max-height: 44vh; }   /* vídeo, nome e Aprovar esta cabem juntos na tela */
+  .pp-postar video { max-height: 50vh; }
+  .proximo-passo .pp-postar-acoes { align-items: stretch; }
+}
+
+/* um destaque por estado: o botão dourado é o do cartão de cima; os de Ideia e pedidos continuam ali, só sem competir */
+body.simples #proximo-passo[data-estado] ~ #ip .ip-botoes .dourado { background: var(--painel2); color: var(--texto); border-color: var(--linha); font-weight: 400; }
+
+/* iPhone: o passo a passo vira uma linha de bolinhas (só o passo de agora com nome) e a ação do momento sobe na tela */
+@media (max-width: 700px) {
+  body.simples .passos { gap: 6px; margin-top: 10px; overflow: visible; }
+  body.simples .passos li { min-width: 0; flex: 0 0 auto; padding: 4px; border-color: transparent; background: none; }
+  body.simples .passos li.agora { flex: 1 1 auto; padding: 4px 10px 4px 4px; border-color: var(--dourado2); }
+  body.simples .passos li:not(.agora) span { display: none; }
+  body.simples .passos li.agora small { display: none; }
+  body.simples #p-pasta { display: none; }
+}
+
+/* com erro, a ação principal é "Tentar de novo": o botão do estado fica como secundário (um destaque por vez) */
+.proximo-passo .fx-erro ~ * button.fx-principal.dourado { background: var(--painel2); color: var(--texto); border-color: var(--linha); font-weight: 500; }
+
+/* Aprovar esta logo abaixo do vídeo e do nome, na mesma altura em todas as versões (a previsão de público vem depois) */
+.proximo-passo .pp-v > video { order: 0; }
+.proximo-passo .pp-v > b { order: 1; }
+.proximo-passo .pp-v > [data-aprovar] { order: 2; }
+.proximo-passo .pp-v > :not(video):not(b):not([data-aprovar]) { order: 3; }

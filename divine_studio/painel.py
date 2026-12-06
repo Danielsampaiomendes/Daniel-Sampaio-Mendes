@@ -1587,6 +1587,8 @@ class Painel(BaseHTTPRequestHandler):
                 mimetypes.add_type("font/ttf", ".ttf")
                 mimetypes.add_type("font/otf", ".otf")
                 return self._arquivo(f)
+            if u.path in ("/fluxo.js", "/fluxo.css"):          # fluxo simples do projeto: uma ação principal por estado
+                return self._arquivo(WEB / u.path.lstrip("/"))
             if u.path == "/api/versao":
                 return self._json(versao_app())
             f_web = arquivo_web(u.path)            # CSS/JS novo de qualquer frente, sem precisar entrar na lista

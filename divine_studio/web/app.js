@@ -432,22 +432,27 @@ function desenharProximoPasso() {
       : `<div class="pp-alerta">⚠ <b>O app ainda não entende a sua fala</b> (falta a transcrição), então a edição sai com textos genéricos.
           <div class="pp-linha"><button class="dourado" id="pp-instalar">⬇ Instalar a transcrição agora</button>
           <span class="dica">Uma vez só: 2 a 5 minutos, precisa de internet. O painel reabre sozinho no fim.${previas || finais ? " Depois, toque em ✦ Edição automática de novo." : ""}</span></div></div>`);
+  // uma ação principal por estado (fluxo.js): sem vídeo → Escolher o vídeo; sem edição → Criar edição;
+  // tarefa rodando → etapa em palavras e tempo estimado; pronto → 3 versões lado a lado; aprovado → Postar. O resto em "⋯ Mais".
+  const rodando = !!(dados.job || jobAtivo);
+  const progresso = rodando && typeof fxProgressoHtml === "function" ? fxProgressoHtml() : "";
+  const erroBox = !rodando && typeof fxErroHtml === "function" ? fxErroHtml(atual) : "";
   if (!dados.brutos.length) {
-    h = `<b>1. Solte os vídeos brutos</b> no quadro acima (ou clique nele para escolher). Pode soltar vários de uma vez.`;
+    h = progresso || `<b>1. Escolha o vídeo bruto</b> <span class="dica">ou solte o arquivo no quadro Vídeos brutos, mais abaixo. Pode ser mais de um.</span>
+      <div class="pp-linha"><button class="dourado fx-principal" id="pp-escolher">⬆ Escolher o vídeo</button></div>`;
   } else if (!previas && !finais) {
     const alerta = alertaFala ? "" : !ef.ia ? `<div class="dica so-avancado">A fala é transcrita e vira legenda, ganchos e mensagens. Para o Claude escrever as 3 versões
-        (como no chat), ligue a IA com a chave da API (Ideias e IA) ou use o botão <b>Pedir a edição ao Claude</b> abaixo.</div>` : "";
-    h = (dados.job || jobAtivo) ? `<div class="pp-rodando"><span class="giro"></span><div><b>Editando o seu vídeo…</b><br>
-        <span class="dica">O app está transcrevendo a fala, cortando as pausas, escrevendo os textos e gerando as versões. Leva alguns minutos;
-        pode sair desta tela, o aviso chega quando ficar pronto.</span></div></div>`
+        (como no chat), ligue a IA com a chave da API (Ideias e IA) ou use <b>⋯ Mais › Pedir a edição ao Claude</b> abaixo.</div>` : "";
+    h = rodando ? progresso
       : alerta + `<div><b>2. Crie a edição</b> <span class="dica">${dentro} vídeo(s) vão entrar. Quer deixar algum de fora? Toque em <i>Tirar da edição</i> no cartão do vídeo, mais abaixo.</span></div>
-      <div class="pp-linha"><button class="dourado" id="pp-auto">✦ Criar edição automática</button>
-        <label class="check"><input type="checkbox" id="pp-epico" ${dados.epico ? "checked" : ""}> ✦ Vídeo Épico (mais intenso)</label></div>
-      <div class="dica">O app transcreve a sua fala, corta, escreve hooks e textos sobre o que você falou, põe legenda, efeitos e som e gera as versões.</div>
-      <div class="so-avancado"><button id="pp-claude">✦ Pedir a edição ao Claude (como no chat)</button></div>`;
+      <div class="pp-linha"><button class="dourado fx-principal" id="pp-auto">✦ Criar edição</button></div>
+      <div class="dica">O app transcreve a sua fala, corta, escreve hooks e textos sobre o que você falou, põe legenda, efeitos e som e entrega 3 versões.</div>
+      <details class="fx-mais"><summary>⋯ Mais</summary><div class="fx-mais-menu">
+        <label class="check"><input type="checkbox" id="pp-epico" ${dados.epico ? "checked" : ""}> ✦ Vídeo Épico (mais intenso)</label>
+        <button id="pp-claude">✦ Pedir a edição ao Claude (como no chat)</button></div></details>`;
   } else if (!finais) {
     const barrada = (v) => ((dados.publicacoes || []).find((p) => p.versao === v) || {}).aprovacao_barrada || "";
-    h = `<b>3. Assista e aprove a melhor</b> <span class="dica">Um toque em <i>Aprovar esta</i>: o app exporta a final e aprende o que você gostou.
+    h = progresso + `<b>3. Assista e aprove a melhor</b> <span class="dica">Um toque em <i>Aprovar esta</i>: o app exporta a final e aprende o que você gostou.
       Quer mudar algo antes? Aba <a href="#" data-aba-link="edicao">Ajustar</a> (textos, legenda, efeitos).</span>
       ${dados.autorizacao_imagem === "pendente" ? `<div class="pp-linha"><b>Quem aparece no vídeo?</b>
         <select id="pp-autoriz"><option value="">escolha…</option><option value="proprio">Só a equipe Divine (Dr. Daniel, George, eu)</option>
@@ -460,25 +465,37 @@ function desenharProximoPasso() {
         <div class="pp-alertas" data-pontos="${esc(s.versao)}" hidden></div>
         <details class="pp-marca" data-marca="${esc(s.versao)}" hidden></details>
         ${barrada(s.versao) ? `<div class="pp-barrada">A final da ${esc(s.versao)} não saiu: o revisor achou ${esc(barrada(s.versao))}. Ela não contou como aprovada. Resolva o ! e aprove de novo.</div>` : ""}
-        <button class="dourado" data-aprovar>✓ Aprovar esta</button></div>`).join("")}</div>
+        <button class="dourado fx-principal" data-aprovar ${rodando ? "disabled" : ""}>✓ Aprovar esta</button></div>`).join("")}</div>
       ${ef.transcricao && ef.preciso === false ? `<div class="pp-linha dica">A fala foi transcrita com o modelo rápido.
         <button id="pp-fala-precisa">🎯 Transcrição mais precisa</button> baixa 1,6 GB uma vez (5 a 20 min, Mac ligado); vale para os próximos vídeos.</div>` : ""}`;
     setTimeout(carregarPontos, 0);
   } else {
     const fin = dados.saidas.filter((s) => !s.previa).sort((a, b) => b.quando - a.quando)[0];
     const pub = (dados.publicacoes || []).find((p) => p.versao === fin.versao) || {};
-    h = `<b>4. Postar</b> <span class="dica">${pub.status === "postado" ? "Postado ✓" : "A final está pronta. Baixe, copie a legenda e poste."}</span>
+    const postado = pub.status === "postado";
+    const jaMandou = typeof fx !== "undefined" && fx.mandou[atual + "|" + fin.versao];   // tocou em Postar: agora a ação é marcar
+    h = progresso + `<b>4. Postar</b> <span class="dica">${postado ? "Postado ✓" : jaMandou
+        ? "Postou no Instagram? Marque aqui: o app aprende com as visualizações."
+        : "A final está pronta. Toque em Postar: a legenda é copiada e o vídeo abre para você mandar ao Instagram."}</span>
       <div class="pp-postar"><video src="/arquivo?p=${encodeURIComponent(atual)}&f=${encodeURIComponent(fin.arquivo)}#t=1" controls playsinline preload="metadata"></video>
         <div class="pp-postar-acoes">
-          <button class="dourado" id="pp-baixar">⤓ Baixar o vídeo ${esc(fin.versao)}</button>
-          <button id="pp-legenda">📋 Copiar a legenda do post</button>
-          <button id="pp-postei">${pub.status === "postado" ? "✓ Postado" : "✓ Já postei"}</button>
-          <button class="link" id="pp-outra">aprovar outra versão</button>
+          ${postado ? `<button id="pp-postei" class="fx-principal">✓ Postado</button>`
+            : jaMandou ? `<button class="dourado fx-principal" id="pp-postei">✓ Já postei</button>`
+            : `<button class="dourado fx-principal" id="pp-postar">🚀 Postar ${esc(fin.versao)}</button>`}
+          <details class="fx-mais"><summary>⋯ Mais</summary><div class="fx-mais-menu">
+            ${postado || jaMandou ? `<button id="pp-postar">🚀 Postar de novo</button>` : `<button id="pp-postei">✓ Já postei</button>`}
+            <button id="pp-baixar">⤓ Baixar o vídeo ${esc(fin.versao)}</button>
+            <button id="pp-legenda">📋 Copiar a legenda do post</button>
+            <button id="pp-agendar">📅 Agendar ou ver a Programação</button>
+            <button id="pp-outra">↺ Aprovar outra versão</button></div></details>
         </div></div>
       <div class="pp-sug" id="pp-sug"><b>💡 Para a próxima ficar ainda melhor</b><span class="dica"> carregando…</span></div>`;
     setTimeout(() => carregarSugestoes(fin), 0);
   }
-  caixa.innerHTML = (dados.job || jobAtivo ? "" : alertaFala) + h;
+  caixa.innerHTML = erroBox + (rodando ? "" : alertaFala) + h;
+  caixa.dataset.estado = rodando ? "gerando" : !dados.brutos.length ? "sem-video" : !previas && !finais ? "sem-edicao" : !finais ? "pronto" : "aprovado";
+  const esc_ = $("#pp-escolher"); if (esc_) esc_.onclick = () => $("#arquivos").click();
+  if (typeof fxEstudio === "function") fxEstudio();
   const az = $("#pp-autoriz");
   if (az) az.onchange = async () => {
     if (!az.value) return;
@@ -512,6 +529,8 @@ function desenharProximoPasso() {
       aviso("Marcado como postado."); abrir(atual);
     };
     $("#pp-outra").onclick = () => $('[data-aba="versoes"]').click();
+    if ($("#pp-postar") && typeof fxPostar === "function") $("#pp-postar").onclick = () => fxPostar(fin);
+    if ($("#pp-agendar")) $("#pp-agendar").onclick = () => mostrarTela("programacao");
   }
   const ep = $("#pp-epico");
   if (ep) ep.onchange = () => api("/api/dados", { p: atual, dados: { ritmo: ep.checked ? "epico" : "viral", epico: null } })
@@ -753,9 +772,10 @@ async function rodar(acao, versoes) {
   if (abrindo || !dados) return aviso("O projeto ainda está abrindo. Espere um instante e toque de novo.", "erro");
   if (jobAtivo) return tarefaOcupada();
   if (acao === "auto") {
-    if (!dados.brutos.length) return alert("Solte os vídeos brutos primeiro.");
-    if (!confirm("Montar a edição automaticamente a partir dos vídeos e gerar as 3 prévias?\n" +
-                 "O projeto.yaml atual fica guardado em trabalho/projeto.yaml.anterior.")) return;
+    if (!dados.brutos.length) return aviso("Falta o vídeo bruto: toque em ⬆ Escolher o vídeo (ou solte o arquivo no quadro Vídeos brutos).", "erro");
+    // primeira edição: um toque só, sem pergunta (não há nada a perder); refazer pergunta antes de trocar o que existe
+    if (dados.saidas.length && !confirm("Refazer a edição do zero?\nCortes, textos e as 3 versões são montados de novo a partir do vídeo bruto. " +
+                 "Os ajustes feitos à mão são substituídos (o projeto anterior fica guardado em trabalho/projeto.yaml.anterior).")) return;
   }
   if ($("#yaml").value !== dados.yaml && !confirm("O projeto.yaml tem alterações não salvas. Rodar mesmo assim?")) return;
   if (typeof ed !== "undefined" && ed.sujo && ["previa", "final", "auto"].includes(acao) &&
@@ -773,7 +793,7 @@ async function rodar(acao, versoes) {
       await abrir(atual).catch(() => {});
       return tarefaOcupada();
     }
-    alert(err.message);
+    aviso(err.message, "erro");
   } finally { clearTimeout(lento); }
 }
 
@@ -806,6 +826,7 @@ async function reabrirPainel() {
 
 function acompanhar(job, titulo) {
   jobAtivo = job; tituloDaTarefa = titulo;
+  const projetoDoJob = atual;      // fluxo.js mostra a etapa e o tempo no cartão do projeto (evento ds:tarefa)
   $("#tarefa").hidden = false; $("#tarefa").classList.remove("mini");
   $("#t-titulo").textContent = titulo;
   let ultimoLog = "", mudouEm = Date.now();
@@ -830,6 +851,9 @@ function acompanhar(job, titulo) {
       setTimeout(tick, 4000);          // sem conexão por um momento: tenta de novo
       return;
     }
+    // reaberta no meio (o painel só sabia "tarefa em andamento"): o nome da tarefa vem da ação
+    if (titulo === "tarefa em andamento" && NOMES[e.acao]) { titulo = tituloDaTarefa = NOMES[e.acao]; $("#t-titulo").textContent = titulo; }
+    try { document.dispatchEvent(new CustomEvent("ds:tarefa", { detail: { ...e, titulo, projeto: projetoDoJob } })); } catch (x) { /* segue */ }
     $("#t-log").textContent = e.log;
     $("#t-log").scrollTop = 1e9;
     if (e.log !== ultimoLog) { ultimoLog = e.log; mudouEm = Date.now(); }
