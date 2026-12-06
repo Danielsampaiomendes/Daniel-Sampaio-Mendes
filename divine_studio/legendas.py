@@ -407,13 +407,14 @@ def faixa_segura(W: int, H: int, r: dict | None = None) -> tuple:
         ident = load("identidade")
     except Exception:
         ident = {}
-    zonas = [r.get("zona_morta_reels") or {}, (ident.get("reels") or {}).get("zona_morta") or {},
-             (ident.get("stories") or {}).get("zona_morta") or {}, seg]
+    reels = (ident.get("reels") or {}).get("zona_morta") or {}
+    zonas = [r.get("zona_morta_reels") or {}, reels, (ident.get("stories") or {}).get("zona_morta") or {}, seg]
     topo = max(float(z.get("topo", 0) or 0) for z in zonas)
     base = max(float(z.get("base", 0) or 0) for z in zonas)
+    # lateral direita: os botões do Reels (identidade.yaml > reels.zona_morta) ou a área segura da marca, o maior
+    direita = max(float(seg.get("direita", 140) or 0), float(reels.get("direita", 0) or 0))
     ey, ex = H / 1920.0, W / 1080.0
-    return (int(float(seg.get("esquerda", 60)) * ex), int(topo * ey), W - int(float(seg.get("direita", 140)) * ex),
-            H - int(base * ey))
+    return (int(float(seg.get("esquerda", 60)) * ex), int(topo * ey), W - int(direita * ex), H - int(base * ey))
 
 
 def _media_letra(estilo: Estilo, amostra: str) -> float:

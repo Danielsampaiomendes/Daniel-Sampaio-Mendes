@@ -16,6 +16,10 @@ stories:
 
 # Reels: onde cada elemento fica (ref. @brock11johnson, 12/11/2026)
 reels:
+  # zonas mortas do Reels em px no quadro 1080x1920: topo (cabeçalho do app), base (perfil, legenda do post e
+  # música) e lateral direita (curtir, comentar, compartilhar). A legenda da fala usa o maior entre isto,
+  # config/legenda.yaml e config/marca.yaml > area_segura (mesmos números de hoje: nada muda na tela)
+  zona_morta: {topo: 250, base: 380, direita: 140}
   legenda_altura: {min: 0.56, max: 0.78}   # fração da altura: na altura do peito, nunca sobre o rosto nem na faixa de baixo
   titulo_no_topo: true                     # título no topo, dentro da área segura, sem cobrir a cabeça
   palavra_dourada_por_frase: 1             # 1 palavra-chave destacada por frase (dourado)

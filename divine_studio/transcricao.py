@@ -171,6 +171,9 @@ def _whisper(wav: Path, idioma: str, modelo: str) -> list:
 def motor_disponivel(pedido: str = "auto") -> str:
     if pedido != "auto":
         return pedido
+    teste = os.environ.get("DIVINE_TRANSCRICAO_TESTE")      # só nos testes (no Mac a variável não existe)
+    if teste and Path(teste).exists():
+        return "teste"                  # transcrever() devolve a fala desse arquivo, sem motor nem modelo
     if os.environ.get("ASSEMBLYAI_API_KEY"):
         return "assemblyai"
     for mod, nome in (("faster_whisper", "faster_whisper"), ("whisper", "whisper")):
