@@ -144,6 +144,18 @@ def test_arquivo_novo_da_pasta_web_e_servido_sem_lista_fixa(servidor, monkeypatc
         assert r.status == 404, f"{ruim} deveria ser 404, veio {r.status}"
 
 
+def test_toda_rota_que_as_telas_chamam_existe_no_painel():
+    """Botão novo que chama /api/alguma-coisa que o painel não conhece só mostraria 'não encontrado' no Mac."""
+    fonte = (Path(painel.__file__)).read_text(encoding="utf-8")
+    conhecidas = set(re.findall(r'"(/api/[a-z_/]+)"', fonte))
+    falta = []
+    for js in sorted(painel.WEB.glob("*.js")) + sorted(painel.WEB.glob("*.html")):
+        for rota in set(re.findall(r'["\'`](/api/[a-z_/]+)', js.read_text(encoding="utf-8"))):
+            if not rota.endswith("/") and rota not in conhecidas:     # rota montada na hora (ex.: /api/x/${acao})
+                falta.append(f"{js.name}: {rota}")
+    assert not falta, "rotas chamadas pela tela e ausentes no painel:\n" + "\n".join(sorted(falta))
+
+
 # ---------------------------------------------------------------- telas (o que cada uma pede ao abrir)
 
 TELAS = ["/api/versao", "/api/projetos", "/api/videos", "/api/galeria", "/api/diagnostico", "/api/erros",
@@ -186,7 +198,7 @@ def test_abrir_projeto_e_as_abas_dele(servidor):
     with urllib.request.urlopen(req, timeout=30) as r:
         assert r.status == 206 and len(r.read()) == 100
     st, tipo, corpo = _pedir(base, f"/api/tira?p={p}&f={rel}&n=4")
-    assert st == 200 and corpo[:2] == b"\xff\xd8" or corpo[:4] == b"\x89PNG", (st, tipo)
+    assert st == 200 and (corpo[:2] == b"\xff\xd8" or corpo[:4] == b"\x89PNG"), (st, tipo)
 
 
 def test_projeto_inexistente_responde_frase_clara(servidor):
@@ -248,17 +260,33 @@ def test_criar_projeto_pela_sugestao_da_ia(servidor):
     assert (servidor["projetos"] / r["nome"] / "projeto.yaml").is_file()
 
 
-def test_tarefa_em_segundo_plano_comeca_e_para(servidor):
-    """O botão de prévia dispara uma tarefa; o painel acompanha e o Parar encerra sem deixar nada rodando."""
+def _esperar_fim(base: str, jid: str, segundos: float = 120) -> dict:
+    fim = time.time() + segundos
+    while True:
+        st, j = _json(base, f"/api/job?id={jid}")
+        assert st == 200, j
+        if j.get("estado") != "rodando" or time.time() > fim:
+            return j
+        time.sleep(0.5)
+
+
+def test_tarefa_em_segundo_plano_termina_e_o_parar_encerra(servidor):
+    """Botão de ação dispara uma tarefa que o painel acompanha; a edição automática parada no meio não deixa nada
+    rodando e libera o projeto para a próxima."""
     base = servidor["base"]
     st, r = _json(base, "/api/acao", {"p": NOME, "acao": "revisar"})
     assert st == 200 and r.get("job"), r
-    fim = time.time() + 120
-    while time.time() < fim:
-        st, j = _json(base, f"/api/job?id={r['job']}")
-        assert st == 200, j
-        if j.get("estado") != "rodando":
-            break
-        time.sleep(0.5)
-    assert j.get("estado") in ("ok", "erro"), j
-    assert "log" in j or "texto" in j or j.get("estado")
+    j = _esperar_fim(base, r["job"])
+    assert j["estado"] in ("ok", "erro") and j["log"], j
+    st, r = _json(base, "/api/acao", {"p": NOME, "acao": "auto"})
+    assert st == 200 and r.get("job"), r
+    st, dupla = _json(base, "/api/acao", {"p": NOME, "acao": "previa"})
+    assert st == 400 and "tarefa" in dupla["erro"]            # uma tarefa por projeto: a segunda espera
+    st, j = _json(base, "/api/job/parar", {"id": r["job"]})
+    assert st == 200 and j["estado"] == "parado", j
+    proc = painel.JOBS[r["job"]]["proc"]
+    assert proc.poll() is not None                            # o processo da edição acabou de verdade
+    assert "parada por você" in _json(base, f"/api/job?id={r['job']}")[1]["log"]
+    st, r2 = _json(base, "/api/acao", {"p": NOME, "acao": "revisar"})
+    assert st == 200 and r2.get("job"), r2                     # projeto livre de novo
+    _esperar_fim(base, r2["job"])
