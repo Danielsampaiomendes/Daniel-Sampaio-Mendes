@@ -184,6 +184,19 @@ def _arquivo_do_projeto(pasta: Path, rel: str) -> Path:
     return f
 
 
+EXT_WEB = {".js", ".css", ".png", ".jpg", ".jpeg", ".svg", ".webp", ".ico", ".json", ".woff", ".woff2"}
+
+
+def arquivo_web(caminho: str) -> Path | None:
+    """Arquivo do visual direto na pasta web (ex.: /design.css ligado no index.html por uma frente nova), sem lista
+    fixa: antes, todo CSS/JS novo voltava 404 e o visual novo não aparecia. Só nome simples, sem subpasta."""
+    nome = unquote(caminho or "").lstrip("/")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", nome) or Path(nome).suffix.lower() not in EXT_WEB:
+        return None
+    f = WEB / nome
+    return f if f.is_file() else None
+
+
 def listar() -> list:
     for j in list(JOBS.values()):             # final que terminou com a tela fechada já aparece como aprovada
         _concluir(j)
@@ -1206,6 +1219,11 @@ def novo(nome: str) -> str:
     return f"{hoje()}_{slug(nome)}"
 
 
+# Dentro do do_POST, "novo" também é o trecho de dublagem (variável local): lá, chamar novo() dava UnboundLocalError
+# e "Novo vídeo" (/api/novo) respondia erro 500. A rota usa este nome, que nada sombreia.
+criar_projeto = novo
+
+
 # ---------------------------------------------------------------- tarefas em segundo plano
 
 ACOES = {
@@ -1508,6 +1526,9 @@ class Painel(BaseHTTPRequestHandler):
                 return self._arquivo(WEB / u.path.lstrip("/"))
             if u.path == "/api/versao":
                 return self._json(versao_app())
+            f_web = arquivo_web(u.path)            # CSS/JS novo de qualquer frente, sem precisar entrar na lista
+            if f_web:
+                return self._arquivo(f_web)
             if u.path == "/api/projetos":
                 return self._json(listar())
             if u.path == "/api/projeto":
@@ -1980,7 +2001,7 @@ class Painel(BaseHTTPRequestHandler):
                 from .antes_depois import novo as novo_ad
                 return self._json({"nome": str(novo_ad(dados["titulo"], dados.get("subtitulo", "")).relative_to(PROJETOS))})
             if u.path == "/api/novo":
-                return self._json({"nome": novo(dados["nome"])})
+                return self._json({"nome": criar_projeto(dados["nome"])})
             if u.path == "/api/salvar":
                 salvar_yaml(dados["p"], dados["yaml"])
                 return self._json({"ok": True})
