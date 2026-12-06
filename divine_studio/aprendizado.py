@@ -100,6 +100,14 @@ def marcar(pasta: Path, versao: str, arquivo: str | None = None, **campos) -> di
     if campos.get("gostei") or campos.get("status") in ("postado", "aprovado"):
         pub["caracteristicas"] = caracteristicas({**d, "_pasta": pasta}, versao)
     _gravar(pasta, d)
+    if campos.get("status") in ("aprovado", "agendado", "postado"):
+        try:                                       # aprovou ou exportou a final: o que mudou à mão no plano automático
+            from . import aprende_edicoes
+            r = aprende_edicoes.registrar(Path(pasta), d)
+            if r["novos_padroes"]:
+                print("• Aprendi com as suas edições (vale nos próximos vídeos): " + "; ".join(r["novos_padroes"]))
+        except Exception as e:                     # aprender nunca derruba a aprovação
+            print(f"  aviso: aprendizado pelas edições indisponível ({e})")
     return pub
 
 

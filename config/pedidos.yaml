@@ -85,6 +85,8 @@ nomes_dos_campos:
   legendas.tamanho: Tamanho da legenda
   audio.trilha: Trilha de fundo
   sfx_automaticos: Sons automáticos
+  audio.volume_trilha_db: Volume da trilha em dB (aprendido com as suas edições)
+  hook_tipo: Tipo de hook da versão 1 (aprendido com as suas edições)
 
 exemplos:
   - "Aos 10 segundos tira o efeito"
