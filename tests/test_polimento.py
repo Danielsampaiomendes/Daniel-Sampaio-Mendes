@@ -87,7 +87,7 @@ def test_zoom_da_linha_do_tempo_numa_linha_so_no_iphone():
 
 def test_aprovar_e_postar_usa_a_altura_do_inspetor_no_estudio():
     css = (WEB / "fluxo.css").read_text(encoding="utf-8")
-    assert '.es-pane[data-pane="fluxo"]:not([hidden])' in css
+    assert '.es-pane[data-pane="fluxo"]:not([hidden]) [data-aprovar]) > #ip' in css   # ideia some só com versões a aprovar
     assert '"fonte prog insp"' in css                    # até 1560 px o inspetor ocupa também o lugar dos scopes
     js = (WEB / "estudio.js").read_text(encoding="utf-8")
     assert 'data-pane="fluxo"' in js and "p.hidden = p.dataset.pane !== nome" in js

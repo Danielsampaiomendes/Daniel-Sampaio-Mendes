@@ -1208,4 +1208,6 @@ body.estudio { --es-fundo: #09090B; --es-painel: #111114; --es-borda: #23222A; -
   .topo nav.menu #b-modo { background: #12110F; box-shadow: -16px 0 14px -8px #12110F; }
   /* "⋯ Mais" do projeto fica à esquerda no celular: o menu abre para a direita, inteiro na tela */
   .mais-menu { left: 0; right: auto; max-width: calc(100vw - 32px); }
+  /* alvos de toque de 44 px no projeto (abas, menu "⋯ Mais", ideia e pedidos, salvar) */
+  #projeto .abas button, .mais-menu button, .ip-botoes button, #ed-salvar, #ed-salvar-previa, #pp-instalar { min-height: 44px; }
 }

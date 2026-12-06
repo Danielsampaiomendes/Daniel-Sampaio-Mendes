@@ -71,9 +71,9 @@ body.simples #proximo-passo[data-estado] ~ #ip .ip-botoes .dourado { background:
 .proximo-passo .pp-v > :not(video):not(b):not([data-aprovar]) { order: 3; }
 
 /* Estúdio: com "Aprovar e postar" aberto no inspetor, o cartão do fluxo usa a altura toda do inspetor (rolagem interna se
-   precisar). A caixa de ideia e pedidos sai só nesta aba (volta nas outras) e, na tela até 1560 px, o inspetor ocupa também
-   o lugar dos scopes, para as versões caberem e darem para comparar antes do ✓ Aprovar esta. */
-.es-inspetor:has(> .es-pane[data-pane="fluxo"]:not([hidden])) > #ip { display: none; }
+   precisar). Na tela até 1560 px o inspetor ocupa também o lugar dos scopes; e, enquanto há versões com ✓ Aprovar esta, a
+   caixa de ideia e pedidos sai desta aba (volta nas outras e antes da edição, quando é a hora de escrever a ideia). */
+.es-inspetor:has(> .es-pane[data-pane="fluxo"]:not([hidden]) [data-aprovar]) > #ip { display: none; }
 @media (max-width: 1560px) {
   .es-grade:has(.es-pane[data-pane="fluxo"]:not([hidden])) {
     grid-template-areas: "topo topo topo" "midia prog insp" "fonte prog insp" "linha linha linha"; }
