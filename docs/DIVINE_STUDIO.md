@@ -107,6 +107,13 @@ e desfazer, editor de fotos, exportação mais rápida e o app aprendendo com o 
   projeto sintético, percorre as rotas das telas, abre o projeto, toca o bruto, salva, cria projeto, solta um bruto,
   roda uma tarefa e o Parar, e confere que toda rota `/api` chamada pelas telas existe, sem tocar a pasta `projetos/`
   de verdade. Sem FFmpeg, os testes que precisam do vídeo pulam com o motivo.
+- **Zona morta do Reels num lugar só**: topo, base e lateral direita dos botões do Reels ficam em
+  `config/identidade.yaml > reels.zona_morta`, em px no quadro 1080x1920 (topo 250, base 380, direita 140). A legenda
+  da fala usa o maior valor entre esses números, `config/legenda.yaml > fala.zona_morta_reels` e
+  `config/marca.yaml > area_segura`. Se o Instagram mudar, muda ali. Os padrões de "O que já aprendi com você" valem
+  mais que o valor que a edição automática põe sozinha, mas nunca religam um recurso desligado no projeto. Para testar
+  sem modelo de transcrição, `DIVINE_TRANSCRICAO_TESTE=<arquivo .json de palavras>` conta como motor (no Mac a variável
+  não existe e nada muda).
 - **Testado aqui, confira no Mac**: tudo foi testado com vídeos sintéticos, no navegador do servidor e no iPhone
   emulado. Na primeira edição real, confira a voz (áudio novo), a legenda e o tempo da exportação no Mac.
 
