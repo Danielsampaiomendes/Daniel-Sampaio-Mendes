@@ -50,3 +50,13 @@
 
 /* enquanto a tarefa roda, o andamento é a única coisa em destaque (os pedidos continuam ali, só sem competir) */
 body.simples #proximo-passo[data-estado="gerando"] ~ #ip .ip-botoes .dourado { background: var(--painel2); color: var(--texto); border-color: var(--linha); font-weight: 400; }
+
+/* iPhone: o passo a passo vira uma linha de bolinhas (só o passo de agora com nome) e a ação do momento sobe na tela */
+@media (max-width: 700px) {
+  body.simples .passos { gap: 6px; margin-top: 10px; overflow: visible; }
+  body.simples .passos li { min-width: 0; flex: 0 0 auto; padding: 4px; border-color: transparent; background: none; }
+  body.simples .passos li.agora { flex: 1 1 auto; padding: 4px 10px 4px 4px; border-color: var(--dourado2); }
+  body.simples .passos li:not(.agora) span { display: none; }
+  body.simples .passos li.agora small { display: none; }
+  body.simples #p-pasta { display: none; }
+}

@@ -4,18 +4,18 @@
 
 const fx = { ultimo: {}, erro: {}, mandou: {}, maxF: {}, abaEstado: {} };
 
-// etapas da edição automática, na ordem em que o log aparece (cli.py: auto, editar, final)
+// etapas da edição automática, na ordem em que o log aparece (cli.py: auto, editar, final); o 4º item limita a etapa a certas tarefas
 // o peso é a fração do tempo total já passada quando a etapa começa (o render das versões é a parte longa)
 const FX_ETAPAS = [
-  [/instal/i, "Instalando a transcrição (uma vez só)", 0.05],
+  [/instal/i, "Instalando a transcrição (uma vez só)", 0.05, ["instalar_fala", "fala_precisa"]],
   [/transcrev/i, "Ouvindo a sua fala", 0.04],
-  [/v[íi]deo\(s\):|mensage|roteiro|formatos em teste|tema reconhecido|projeto montado|hook/i, "Escrevendo os textos e os ganchos pela sua fala", 0.07],
+  [/v[íi]deo\(s\):|mensage|roteiro|formatos em teste|tema reconhecido|projeto montado|hook/i, "Escrevendo os textos e os ganchos pela sua fala", 0.07, ["auto"]],
   [/corte limpo|muletas|pausas/i, "Cortando pausas e repetições", 0.1],
-  [/legenda do post/i, "Escrevendo a legenda do post", 0.12],
+  [/legenda do post/i, "Escrevendo a legenda do post", 0.12, ["auto", "legenda"]],
   [/montando base|base:/i, "Montando o vídeo base", 0.15],
   [/voz:|ru[íi]do/i, "Limpando o som da voz", 0.2],
   [/renderizando|estilo de edi|fontes [A-Z]\d|\[(V\d|IA)\]/i, "Gerando as versões", 0.25],
-  [/revisor|exportando|final/i, "Conferindo e exportando a versão final", 0.9],
+  [/revisor|exportando|registrad|[íi]ndice/i, "Conferindo e exportando a versão final", 0.9, ["final"]],
 ];
 // tempo típico de cada tarefa num vídeo curto (segundos), só para a primeira estimativa
 const FX_TIPICO = { auto: 240, previa: 150, final: 120, storyboard: 40, formatos: 180, formatos_final: 180, cortes: 240, instalar_fala: 240 };
@@ -23,9 +23,13 @@ const FX_TIPICO = { auto: 240, previa: 150, final: 120, storyboard: 40, formatos
 function fxEtapa(e) {
   const linhas = String(e.log || "").split("\n").map((l) => l.trim()).filter(Boolean);
   for (let i = linhas.length - 1; i >= 0; i--) {
-    for (const [re, nome, peso] of FX_ETAPAS) {
+    for (const [re, nome, peso, acoes] of FX_ETAPAS) {
+      if (acoes && !acoes.includes(e.acao)) continue;        // ex.: "hook" no log da final não é escrever os textos
       if (re.test(linhas[i])) {
         const v = (linhas[i].match(/\[(V\d|IA)\]/) || [])[1];
+        if (peso === 0.25 && e.acao === "final") return { nome: "Gerando a versão final", peso };
+        const r = fxRender(e);
+        if (peso === 0.25 && r.total) return { nome: `Gerando as versões: ${r.prontas} de ${r.total} prontas`, peso };
         return { nome: nome + (v && peso === 0.25 ? ` (${v})` : ""), peso };
       }
     }
@@ -40,6 +44,13 @@ function fxTitulo(e) {
   return t || "Editando o seu vídeo";
 }
 
+// render em paralelo: "Renderizando 4 versões" e uma linha "[V1] ✓ arquivo · render 35s" por versão pronta
+function fxRender(e) {
+  const log = String(e.log || "");
+  const total = +((log.match(/Renderizando (\d+) vers/) || [])[1] || 0);
+  return { total, prontas: Math.min(total, (log.match(/✓ .*render \d+/g) || []).length) };
+}
+
 function fxTempo(s) {
   s = Math.max(0, Math.round(s));
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 >= 10 ? " " + String(s % 60).padStart(2, "0") + " s" : ""}`;
@@ -50,12 +61,14 @@ function fxEstimar(e, etapa) {
   let f = etapa.peso;
   if (e.progresso && etapa.peso >= 0.25 && etapa.peso < 0.9) f = 0.25 + 0.65 * Math.min(1, e.progresso[0] / Math.max(0.1, e.progresso[1]));
   if (e.acao === "final" && e.progresso) f = Math.max(f, 0.1 + 0.8 * Math.min(1, e.progresso[0] / Math.max(0.1, e.progresso[1])));
+  const r = fxRender(e);
+  if (r.total && etapa.peso >= 0.25 && etapa.peso < 0.9) f = Math.max(f, 0.25 + 0.7 * r.prontas / r.total);
   f = Math.max(f, fx.maxF[e.id] || 0);          // renders em paralelo recomeçam a contagem: a barra nunca volta
   fx.maxF[e.id] = f;
   const tipico = FX_TIPICO[e.acao] || 90;
   // no começo vale o tempo típico; com o render andando, vale o ritmo real
   const falta = f >= 0.3 ? e.segundos * (1 - f) / f : Math.max(tipico - e.segundos, 30);
-  const texto = e.segundos > tipico * 2 && f < 0.5 ? "está levando mais que o normal (o Mac pode estar ocupado)"
+  const texto = e.segundos > tipico && f < 0.3 ? "está levando mais que o normal (o Mac pode estar ocupado)"
     : falta < 15 && f >= 0.85 ? "quase pronto" : `faltam cerca de ${fxTempo(Math.max(15, Math.ceil(falta / 15) * 15))}`;
   return { f: Math.min(0.97, Math.max(0.04, f)), texto };
 }
