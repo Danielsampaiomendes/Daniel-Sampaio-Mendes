@@ -846,6 +846,8 @@ function acompanhar(job, titulo) {
       setTimeout(tick, 4000);          // sem conexão por um momento: tenta de novo
       return;
     }
+    // reaberta no meio (o painel só sabia "tarefa em andamento"): o nome da tarefa vem da ação
+    if (titulo === "tarefa em andamento" && NOMES[e.acao]) { titulo = tituloDaTarefa = NOMES[e.acao]; $("#t-titulo").textContent = titulo; }
     try { document.dispatchEvent(new CustomEvent("ds:tarefa", { detail: { ...e, titulo, projeto: projetoDoJob } })); } catch (x) { /* segue */ }
     $("#t-log").textContent = e.log;
     $("#t-log").scrollTop = 1e9;

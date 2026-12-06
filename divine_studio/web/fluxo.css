@@ -60,3 +60,6 @@ body.simples #proximo-passo[data-estado="gerando"] ~ #ip .ip-botoes .dourado { b
   body.simples .passos li.agora small { display: none; }
   body.simples #p-pasta { display: none; }
 }
+
+/* com erro, a ação principal é "Tentar de novo": o botão do estado fica como secundário (um destaque por vez) */
+.proximo-passo .fx-erro ~ * button.fx-principal.dourado { background: var(--painel2); color: var(--texto); border-color: var(--linha); font-weight: 500; }
