@@ -1019,6 +1019,7 @@ select { cursor: pointer; }
 .chip { background: var(--vidro); border-color: var(--vidro-borda); transition: color var(--rapido), border-color var(--rapido), background-color var(--rapido); }
 .chip:hover { color: var(--branco); border-color: var(--vidro-borda-forte); }
 .chip.ativo { background: var(--ouro-suave); border-color: rgba(204, 189, 145, .6); color: var(--dourado); }
+.chip span { margin-left: 4px; }
 .tag, .selo, .perfil { letter-spacing: .02em; }
 .tag { background: var(--ouro-suave); border: 1px solid rgba(204, 189, 145, .18); }
 
@@ -1113,6 +1114,8 @@ select { cursor: pointer; }
 .cc-tempo, .es-tc { font-family: var(--fonte-mono); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 .cc-trilhas { border-color: var(--vidro-borda); border-radius: var(--r-g); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), var(--sombra-2); }
 .cc-rotulos { background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent), var(--painel); border-right-color: var(--vidro-borda); }
+.cc-rotulos > div { line-height: 1.05; gap: 2px; overflow: hidden; min-height: 0; }   /* ícone e nome da trilha cabem na altura da faixa */
+.cc-rotulos span { line-height: 1; letter-spacing: .02em; }
 .cc-faixa { border-bottom-color: rgba(255, 255, 255, .045); }
 .cc-faixa.regua { background: rgba(255, 255, 255, .015); }
 .cc-faixa.video .tl-clipes { border-color: var(--vidro-borda); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
