@@ -1,0 +1,47 @@
+/* Linha do tempo nível editor profissional (timeline.js): desfazer e refazer, zoom deslizante, ímã, bordas de aparar,
+   forma de onda, trecho de entrada e saída e a lista de atalhos. Só usa as cores do :root do estilo.css. */
+
+.cc-zoom { align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.tl-hist { display: flex; gap: 6px; margin-right: 6px; }
+.cc-zoom .tl-hist button, .cc-zoom #tl-ima, .cc-zoom #tl-atalhos { width: 36px; height: 36px; padding: 0; }
+.cc-zoom button:disabled { opacity: .35; cursor: default; }
+#cc-zoom-nivel { width: 110px; padding: 0; border: 0; background: none; accent-color: var(--dourado); cursor: pointer; }
+#cc-zoom-nivel:focus { outline: none; }
+#tl-ima { opacity: .45; }
+#tl-ima.ativo { opacity: 1; border-color: var(--dourado); background: #ccbd9122; }
+
+/* guia do ímã: a linha dourada que aparece quando o item gruda */
+.tl-guia { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--dourado); box-shadow: 0 0 6px var(--dourado);
+  z-index: 6; pointer-events: none; }
+
+/* bordas de aparar: aparecem no item escolhido (e ao passar o mouse) */
+.tl-alca { position: absolute; top: 0; bottom: 0; width: 9px; z-index: 4; cursor: ew-resize; touch-action: none; display: none;
+  background: var(--dourado); opacity: .9; }
+.tl-alca.e { left: 0; border-radius: 6px 0 0 6px; }
+.tl-alca.d { right: 0; border-radius: 0 6px 6px 0; }
+.tl-alca::after { content: ""; position: absolute; top: 30%; bottom: 30%; left: 4px; width: 1px; background: var(--fundo); }
+.tl-marca.sel .tl-alca, .tl-clipe.sel .tl-alca { display: block; }
+@media (hover: hover) { .tl-marca:hover .tl-alca, .tl-clipe:hover .tl-alca { display: block; } }
+.cc-faixa.video .tl-clipe .tl-alca { width: 11px; }
+
+/* forma de onda do áudio, atrás dos sons da faixa Áudio */
+.tl-onda { position: absolute; left: 0; top: 0; pointer-events: none; opacity: .4; z-index: 0; }
+
+/* trecho marcado com I e O */
+.tl-trecho { position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; background: #ccbd9114;
+  border-left: 2px solid var(--dourado); border-right: 2px solid var(--dourado); }
+
+/* lista de atalhos ("?") */
+.tl-ajuda-caixa { max-width: 560px; width: 100%; max-height: 86vh; overflow: auto; }
+.tl-atalhos { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 12px 0 0; }
+.tl-atalhos dt { margin: 0; }
+.tl-atalhos dd { margin: 0; color: var(--texto); }
+.tl-atalhos kbd { display: inline-block; min-width: 22px; text-align: center; padding: 2px 8px; border-radius: 6px; font: 12px/1.6 ui-monospace, Menlo, monospace;
+  background: var(--painel2); border: 1px solid var(--linha); border-bottom-width: 2px; color: var(--branco); white-space: nowrap; }
+
+@media (max-width: 600px) {
+  #cc-zoom-nivel { width: 72px; }
+  .cc-zoom .tl-hist button, .cc-zoom #tl-ima, .cc-zoom #tl-atalhos { width: 32px; height: 32px; }
+  .tl-atalhos { grid-template-columns: 1fr; gap: 2px; }
+  .tl-atalhos dd { margin-bottom: 8px; }
+}

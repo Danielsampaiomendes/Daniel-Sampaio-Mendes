@@ -55,7 +55,7 @@ async function carregarEditor() {
   if (ed.ref) {
     v.src = `/arquivo?p=${encodeURIComponent(atual)}&f=${encodeURIComponent(ed.ref)}`;
     $("#tl-dica").innerHTML = "Arraste a linha do tempo para percorrer o vídeo: a agulha branca no meio é o ponto atual. Dois cliques numa faixa (no iPhone, segure o dedo) põem efeito, texto ou som ali; arraste as marcas para mudar o momento. " +
-      "<span class='atalhos-tec'>Atalhos: espaço toca/pausa · ← → quadro a quadro · S divide · Delete remove · ⌘S salva · + − zoom</span>";
+      "<span class='atalhos-tec'>Atalhos: espaço toca/pausa · J K L · ← → quadro a quadro · I O apara · S divide · Delete apaga · ⌘Z desfaz · ? todos os atalhos</span>";
   } else {
     v.removeAttribute("src"); v.load();
     $("#tl-dica").innerHTML = "Gere as prévias uma vez (ou a <b>edição automática</b>) para ver o vídeo aqui. Dá para adicionar efeitos digitando o segundo.";
@@ -272,6 +272,7 @@ function marca(tipo, i, t, dur, rotulo, perto) {
   el.style.left = t * k + "px";
   el.style.width = Math.max(18, dur * k) + "px";
   el.textContent = rotulo;
+  el.dataset.i = i; el.dataset.tipo = tipo;
   el.title = `${rotulo} · ${t.toFixed(1)}s` + (perto ? (tipo === "ef" ? ` · muito perto de outro efeito (mín. ${ed.intervalo}s)`
     : " · em cima de um efeito: mude o momento") : "");
   el.onpointerdown = (ev) => {
@@ -282,14 +283,16 @@ function marca(tipo, i, t, dur, rotulo, perto) {
     const x0 = ev.clientX, t0 = Number(lista[i].inicio) || 0;
     let mexeu = false;
     const mover = (e2) => {
-      const nt = Math.max(0, Math.min((ed.base || ed.total) - 0.5, t0 + (e2.clientX - x0) / px()));
+      let nt = Math.max(0, Math.min((ed.base || ed.total) - 0.5, t0 + (e2.clientX - x0) / px()));
       if (Math.abs(e2.clientX - x0) > 3) mexeu = true;
-      lista[i].inicio = Math.round(nt * 10) / 10;
+      if (mexeu && typeof tlIma === "function") nt = tlIma(nt, lista[i], tipo === "ef" ? dur : 0);   // ímã (timeline.js)
+      lista[i].inicio = Math.round(nt * 100) / 100;
       const m = $("#tl-barra .tl-marca.sel"); if (m) m.style.left = lista[i].inicio * px() + "px";
     };
     const soltar = () => { window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar);
-      if (mexeu) { sujar(); desenharTimeline(); desenharForm(); } $("#tl-video").currentTime = lista[i].inicio; };
-    window.addEventListener("pointermove", mover); window.addEventListener("pointerup", soltar);
+      window.removeEventListener("pointercancel", soltar); if (typeof tlGuia === "function") tlGuia(null);
+      if (mexeu) { sujar(); desenharTimeline(); desenharForm(); } const v = $("#tl-video"); if (v.src) v.currentTime = lista[i].inicio; };
+    window.addEventListener("pointermove", mover); window.addEventListener("pointerup", soltar); window.addEventListener("pointercancel", soltar);
   };
   (faixa(tipo) || $("#tl-barra")).appendChild(el);
 }
@@ -1072,27 +1075,7 @@ $("#ed-musica").onchange = async () => {
 if (window.ResizeObserver) new ResizeObserver(() => { if (ed.proj && $("#cc-rolagem").clientWidth) desenharTimeline(); }).observe($("#cc-rolagem"));
 
 
-// atalhos de teclado na aba Edição (como no CapCut): espaço toca/pausa, S divide, Delete remove, ⌘/Ctrl+S salva
-document.addEventListener("keydown", (e) => {
-  if ($("#aba-edicao").hidden || $("#projeto").hidden) return;
-  const digitando = /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || "");
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); salvarEditor(false); return; }
-  if (digitando) return;
-  const v = $("#tl-video");
-  if (e.key === " ") { e.preventDefault(); if (v.src) (v.paused ? v.play() : v.pause()); }
-  else if (e.key.toLowerCase() === "s") { e.preventDefault(); $("#tl-dividir").click(); }
-  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-    if (!v.src) return;
-    e.preventDefault(); v.currentTime = Math.max(0, v.currentTime + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 1 : 1 / 30));
-  } else if ((e.key === "Delete" || e.key === "Backspace") && ed.sel && !ed.sel.tipo.endsWith(" auto")) {
-    e.preventDefault();
-    const listas = { ef: ed.efeitos, msg: ed.mensagens, som: ed.sons, voz: ed.dubs, clip: ed.clipes };
-    const l = listas[ed.sel.tipo];
-    if (!l || !l[ed.sel.i]) return;
-    if (ed.sel.tipo === "clip") { if (ed.clipes.length < 2 || !confirm("Remover este clipe?")) return; ed.clipesInfo.splice(ed.sel.i, 1); }
-    l.splice(ed.sel.i, 1); ed.sel = null; sujar(); desenharMsgs(); desenharTimeline(); desenharForm();
-  }
-});
+// atalhos de teclado, desfazer e refazer, zoom, ímã, forma de onda e aparar pelas bordas: timeline.js
 
 
 // 📸 quadro do vídeo para ferramentas externas (Higgsfield, Canva) e Nano Banana direto do app
