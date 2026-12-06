@@ -269,7 +269,12 @@ $("#b-salvar").onclick = async () => {
   } catch (err) { $("#yaml-erro").textContent = err.message; }
 };
 document.addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === "s" && atual) { e.preventDefault(); $("#b-salvar").click(); }
+  if (!((e.metaKey || e.ctrlKey) && (e.key || "").toLowerCase() === "s" && atual)) return;
+  e.preventDefault();
+  // só grava o texto do projeto.yaml quando ele foi mexido: os botões e caixas já gravam sozinhos, e o texto da abertura
+  // por cima apagaria esses ajustes
+  if (dados && $("#yaml").value !== dados.yaml) $("#b-salvar").click();
+  else aviso("Tudo salvo: os ajustes dos botões já ficam gravados sozinhos.");
 });
 
 async function usarClipe(nome) {
