@@ -1,9 +1,16 @@
 {
   "name": "Divine Studio",
   "short_name": "Divine Studio",
+  "description": "Edição de vídeo e imagem da Divine Medical Spa",
+  "lang": "pt-BR",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#12110F",
-  "theme_color": "#12110F",
-  "icons": [{"src": "/icone-180.png", "sizes": "180x180", "type": "image/png"}]
+  "orientation": "any",
+  "background_color": "#0B0A09",
+  "theme_color": "#0B0A09",
+  "icons": [
+    {"src": "/icone-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any"},
+    {"src": "/icone-64.png", "sizes": "64x64", "type": "image/png", "purpose": "any"}
+  ]
 }

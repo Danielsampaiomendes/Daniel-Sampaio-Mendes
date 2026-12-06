@@ -786,6 +786,45 @@ def _leg_estilo(d: dict) -> dict:
     return out
 
 
+# fontes da marca no próprio painel (Poppins e Lora da Biblioteca_Fontes/ttf, só as que existem: sem erro 404)
+FONTES_APP = [  # (família, peso, estilo, arquivo)
+    ("Poppins", "300", "normal", "Poppins-Light.ttf"), ("Poppins", "400", "normal", "Poppins-Regular.ttf"),
+    ("Poppins", "500", "normal", "Poppins-Medium.ttf"), ("Poppins", "600", "normal", "Poppins-SemiBold.ttf"),
+    ("Poppins", "700", "normal", "Poppins-Bold.ttf"),
+    ("Lora", "400 700", "normal", "Lora[wght].ttf"), ("Lora", "400 700", "italic", "Lora-Italic[wght].ttf"),
+    ("Cormorant Garamond", "300 700", "normal", "CormorantGaramond[wght].ttf"),
+    ("Cormorant Garamond", "300 700", "italic", "CormorantGaramond-Italic[wght].ttf"),
+]
+_NOME_FONTE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.,\-\[\]]*\.(ttf|otf)$")
+
+
+def css_fontes_app() -> str:
+    from urllib.parse import quote
+    from .fonts import pasta_fontes
+    pasta = pasta_fontes()
+    tem = {f: (pasta / f).is_file() for _, _, _, f in FONTES_APP}
+    regras = []
+    for fam, peso, estilo, arq in FONTES_APP:
+        if not tem[arq]:
+            continue
+        if arq == "Poppins-Light.ttf" and not tem["Poppins-Regular.ttf"]:
+            peso = "300 400"                     # sem a Regular, a Light cobre o texto comum (a Medium ficaria pesada)
+        regras.append(f'@font-face {{ font-family: "{fam}"; font-weight: {peso}; font-style: {estilo}; '
+                      f'font-display: swap; src: url("/fonte-app/{quote(arq)}"); }}')
+    return "/* fontes da marca servidas da Biblioteca_Fontes (gerado pelo painel) */\n" + "\n".join(regras) + "\n"
+
+
+def arquivo_fonte_app(nome: str) -> Path | None:
+    """Só .ttf/.otf de dentro da Biblioteca_Fontes/ttf, sem pasta nem '..' no nome."""
+    from .fonts import pasta_fontes
+    nome = unquote(nome)
+    if "/" in nome or "\\" in nome or ".." in nome or not _NOME_FONTE.match(nome):
+        return None
+    pasta = pasta_fontes().resolve()
+    f = (pasta / nome).resolve()
+    return f if f.parent == pasta and f.is_file() else None
+
+
 def fontes_legenda() -> list:
     from .fonts import pasta_fontes
     pasta = pasta_fontes()
@@ -1506,6 +1545,21 @@ class Painel(BaseHTTPRequestHandler):
             if u.path in ("/app.js", "/editor.js", "/carrossel.js", "/telas.js", "/ia.js", "/biblioteca.js", "/storyboard.js", "/lab.js", "/estudio.js", "/estilo.css", "/logo.jpg", "/icone-64.png", "/icone-180.png",
                           "/manifest.json"):
                 return self._arquivo(WEB / u.path.lstrip("/"))
+            if u.path == "/fontes.css":            # Poppins e Lora da Biblioteca_Fontes (só as que existem)
+                corpo = css_fontes_app().encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/css; charset=utf-8")
+                self.send_header("Content-Length", str(len(corpo)))
+                self.end_headers()
+                self.wfile.write(corpo)
+                return
+            if u.path.startswith("/fonte-app/"):
+                f = arquivo_fonte_app(u.path[len("/fonte-app/"):])
+                if f is None:
+                    return self._erro("fonte não encontrada", 404)
+                mimetypes.add_type("font/ttf", ".ttf")
+                mimetypes.add_type("font/otf", ".otf")
+                return self._arquivo(f)
             if u.path == "/api/versao":
                 return self._json(versao_app())
             if u.path == "/api/projetos":
