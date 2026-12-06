@@ -701,7 +701,9 @@ def efeitos_que_o_renato_tira() -> set:
 
 
 def aplicar_padroes(projeto: dict) -> list:
-    """Na edição automática de um vídeo novo: aplica o que ele já pediu antes (só no que o projeto não define)."""
+    """Na edição automática de um vídeo novo: aplica o que ele já pediu antes. O padrão aprendido vale mais que o
+    valor que a edição automática montou (ex.: a trilha que ela liga sozinha em todo vídeo); só não religa
+    um recurso desligado no projeto (ex.: `legendas: false`). Devolve as frases do que mudou."""
     feitos = []
     for campo, valor in padroes()["campos"].items():
         chaves = campo.split(".")
