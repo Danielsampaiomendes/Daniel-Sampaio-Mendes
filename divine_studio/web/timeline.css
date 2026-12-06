@@ -55,3 +55,23 @@
   .tl-atalhos { grid-template-columns: 1fr; gap: 2px; }
   .tl-atalhos dd { margin-bottom: 8px; }
 }
+
+/* toque e visibilidade (rodada 3) */
+/* pontos "!": a área de toque cresce para 44 x 44 px com uma camada transparente, sem mudar o desenho nem a posição;
+   centrada na horizontal e começando no alto da linha do tempo, para ficar inteira na parte visível */
+.tl-alerta::before { content: ""; position: absolute; left: 50%; top: -4px; width: 44px; height: 44px; margin-left: -22px;
+  background: transparent; border-radius: 12px; }
+@media (pointer: coarse) { .tl-alerta::before { top: -2px; } }
+
+/* iPhone: a faixa de ferramentas (Dividir, Efeitos, Texto...) desliza para o lado; o degradê na borda direita mostra
+   que há mais botões. Onde o navegador acompanha a rolagem só com CSS, o degradê some quando a faixa chega ao fim */
+@property --cc-ferr-fade { syntax: "<length>"; inherits: false; initial-value: 32px; }
+@keyframes cc-ferr-fim { 0%, 90% { --cc-ferr-fade: 32px; } 100% { --cc-ferr-fade: 0px; } }
+@media (max-width: 700px) {
+  .cc-ferramentas {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--cc-ferr-fade)), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--cc-ferr-fade)), transparent); }
+  @supports (animation-timeline: scroll()) {
+    .cc-ferramentas { animation: cc-ferr-fim linear both; animation-timeline: scroll(self inline); }
+  }
+}

@@ -1211,3 +1211,11 @@ body.estudio { --es-fundo: #09090B; --es-painel: #111114; --es-borda: #23222A; -
   /* alvos de toque de 44 px no projeto (abas, menu "⋯ Mais", ideia e pedidos, salvar) */
   #projeto .abas button, .mais-menu button, .ip-botoes button, #ed-salvar, #ed-salvar-previa, #pp-instalar { min-height: 44px; }
 }
+/* Mac com "Mais ferramentas": o Atualizar vira só o ícone ⟳ (o texto continua no title e na leitura de tela) e fica preso
+   na borda direita do menu, com o Modo simples logo ao lado; os dois sempre à vista, sem rolar o menu */
+@media (min-width: 701px) and (max-width: 2000px) {
+  body:not(.simples) .topo nav.menu #b-atualizar { position: sticky; right: 0; z-index: 1; width: 40px; padding: 6px 0;
+    justify-content: center; gap: 0; font-size: 0; background: var(--fundo); }
+  body:not(.simples) .topo nav.menu #b-atualizar i { font-size: 15px; }
+  body:not(.simples) .topo nav.menu #b-modo { right: 40px; }
+}
