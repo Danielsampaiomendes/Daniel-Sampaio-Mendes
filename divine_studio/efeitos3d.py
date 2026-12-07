@@ -21,11 +21,13 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from . import acelera
 from .anim import clamp, ease_in_out
 from .config import cor
 
 
-# prévia rápida: a câmera elegante usa recorte simples (sem a inclinação de perspectiva); ligado pelo editar --rapido
+# prévia rápida SEM o OpenCV: a câmera elegante usa recorte simples (sem a inclinação de perspectiva); ligado pelo
+# editar --rapido. Com o OpenCV (divine_studio/acelera.py) a perspectiva é rápida e a prévia sai igual à final.
 RAPIDO = {"ligado": False}
 
 
@@ -71,12 +73,11 @@ def _janela(q: np.ndarray, cx: float, cy: float, s: float, keystone: float, incl
     # nunca mostra borda: o quadrilátero fica dentro da fonte
     fx = [clamp(x, 0, w - 1) for x, _ in fonte]
     fy = [clamp(y, 0, h - 1) for _, y in fonte]
-    if RAPIDO["ligado"] or (abs(k) < 1e-4 and abs(v) < 1e-4):
-        # prévia (ou sem perspectiva): recorte + redimensiono, ~4x mais rápido; a final usa a perspectiva completa
-        box = (min(fx), min(fy), max(fx), max(fy))
-        return np.asarray(Image.fromarray(q).resize((w, h), Image.BILINEAR, box=box))
+    if (abs(k) < 1e-4 and abs(v) < 1e-4) or (RAPIDO["ligado"] and not acelera.tem_opencv()):
+        # sem perspectiva (ou prévia sem o OpenCV): recorte + redimensiono; a final usa a perspectiva completa
+        return acelera.recorte(q, (min(fx), min(fy), max(fx), max(fy)))
     c = coeficientes([(0, 0), (w, 0), (w, h), (0, h)], list(zip(fx, fy)))
-    return np.asarray(Image.fromarray(q).transform((w, h), Image.PERSPECTIVE, c, Image.BILINEAR))
+    return acelera.perspectiva(q, c)
 
 
 # ---------------------------------------------------------------- câmera elegante
@@ -138,11 +139,10 @@ def camera_continua(duracao: float, cortes: list | None = None, intensidade: flo
 # ---------------------------------------------------------------- cartão 3D
 
 def _fundo_divine(q: np.ndarray, p: float) -> np.ndarray:
-    h, w = q.shape[:2]
-    borr = Image.fromarray(q).resize((w // 8, h // 8), Image.BILINEAR).filter(ImageFilter.GaussianBlur(4))
-    borr = np.asarray(borr.resize((w, h), Image.BICUBIC), np.float32) * 0.35
-    fundo = np.array(cor("fundo"), np.float32)
-    return q.astype(np.float32) * (1 - p) + (borr * 0.6 + fundo * 0.4) * p
+    niveis = np.arange(256, dtype=np.float32)
+    escuro = acelera.tabela(acelera.borrado(q, 8, 4, cubico=True),
+                            np.stack([(niveis * 0.35 * 0.6 + c * 0.4).astype(np.uint8) for c in cor("fundo")], axis=1))
+    return acelera.misturar(q, escuro, p)
 
 
 def cartao_3d(ef, combo, W, H, fps):
@@ -169,7 +169,7 @@ def cartao_3d(ef, combo, W, H, fps):
         fonte = Image.fromarray(q).convert("RGBA")
         c = coeficientes(quad, [(0, 0), (w, 0), (w, h), (0, h)])
         card = fonte.transform((w, h), Image.PERSPECTIVE, c, Image.BILINEAR, fillcolor=(0, 0, 0, 0))
-        base = Image.fromarray(_fundo_divine(q, p).astype(np.uint8)).convert("RGBA")
+        base = Image.fromarray(_fundo_divine(q, p)).convert("RGBA")
         sombra = Image.new("L", (w, h), 0)
         ImageDraw.Draw(sombra).polygon([(x + w * 0.015, y + h * 0.02) for x, y in quad], fill=int(150 * p))
         sombra = sombra.filter(ImageFilter.GaussianBlur(w * 0.025))
@@ -223,11 +223,11 @@ def dolly_zoom(ef, combo, W, H, fps):
         u = ease_in_out(clamp((t - t0) / dur))
         a = _envelope(t, t0, dur, 0.15, 0.5)
         h, w = q.shape[:2]
-        fundo = _janela(q, w / 2, h * 0.48, 1 + 0.22 * forca * u * a, 0.0).astype(np.float32)
+        fundo = _janela(q, w / 2, h * 0.48, 1 + 0.22 * forca * u * a, 0.0)
         m = _mascara(q)
         if m is None:
-            return fundo.astype(np.uint8)
-        return (fundo * (1 - m) + q.astype(np.float32) * m).astype(np.uint8)
+            return fundo
+        return acelera.misturar_com_mascara(fundo, q, m)
     return f
 
 
@@ -238,19 +238,20 @@ def foco_lente(ef, combo, W, H, fps):
     raio = float(ef.get("raio", 0.38))
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     d = np.sqrt(((xx - px * W) / (W * raio)) ** 2 + ((yy - py * H) / (H * raio * 0.75)) ** 2)
-    elipse = np.clip((d - 0.7) / 0.6, 0, 1)[..., None]
+    elipse = acelera.Mascara(np.clip((d - 0.7) / 0.6, 0, 1))        # 0 no ponto nítido, 1 onde desfoca
 
     def f(q, t):
         if t < t0 or t > t0 + dur:
             return q
         p = _envelope(t, t0, dur, 0.9, 0.7)
         h, w = q.shape[:2]
-        borr = np.asarray(Image.fromarray(q).resize((w // 3, h // 3), Image.BILINEAR)
-                          .filter(ImageFilter.GaussianBlur(5)).resize((w, h), Image.BICUBIC), np.float32)
+        borr = acelera.borrado(q, 3, 5, cubico=True)
         m = _mascara(q)
-        a = (1 - m) if m is not None else (elipse if elipse.shape[:2] == (h, w) else 1.0)
-        a = a * p
-        return (q.astype(np.float32) * (1 - a) + borr * a).astype(np.uint8)
+        if m is not None:
+            return acelera.misturar_com_mascara(q, borr, 1 - np.asarray(m, np.float32), p)
+        if elipse.f.shape[:2] != (h, w):
+            return acelera.misturar(q, borr, p)
+        return acelera.misturar_com_mascara(q, borr, elipse, p)
     return f
 
 
@@ -268,12 +269,12 @@ def chicote(ef, combo, W, H, fps):
         forca = math.sin(u * math.pi)                          # 0 -> 1 -> 0
         h, w = q.shape[:2]
         desloc = int(lado * w * 0.35 * (ease_in_out(u) - 0.5) * 2 * forca)
-        out = np.roll(q, desloc, axis=1).astype(np.float32)
+        out = np.roll(q, desloc, axis=1)
         n = max(1, int(w * 0.09 * forca))                      # borrão de movimento horizontal
         if n > 1:
-            pequeno = Image.fromarray(out.astype(np.uint8)).resize((max(1, w // n), h), Image.BILINEAR)
-            out = np.asarray(pequeno.resize((w, h), Image.BILINEAR), np.float32)
-        return np.clip(out * (1 + 0.08 * forca), 0, 255).astype(np.uint8)
+            pequeno = Image.fromarray(out).resize((max(1, w // n), h), Image.BILINEAR)
+            out = np.asarray(pequeno.resize((w, h), Image.BILINEAR))
+        return acelera.ganho(out, 1 + 0.08 * forca)
     return f
 
 
@@ -294,10 +295,8 @@ def congelar(ef, combo, W, H, fps):
         a = _envelope(t, t0, dur, 0.12, 0.25)
         h, w = q.shape[:2]
         z = _janela(guardado["q"], w * (0.5 + (px - 0.5) * 0.4 * u), h * (0.5 + (py - 0.5) * 0.4 * u),
-                    1 + (zoom - 1) * u, 0.0).astype(np.float32)
-        cinza = z.mean(axis=2, keepdims=True)
-        z = z * (1 - 0.35 * a) + cinza * 0.35 * a
-        img = Image.fromarray(np.clip(z, 0, 255).astype(np.uint8))
+                    1 + (zoom - 1) * u, 0.0)
+        img = Image.fromarray(acelera.dessaturar(z, 0.35 * a, media=True))
         m = int(w * 0.035)
         ImageDraw.Draw(img, "RGBA").rectangle((m, m, w - m, h - m), outline=cor("dourado") + (int(200 * a),),
                                               width=max(2, w // 360))
@@ -309,21 +308,21 @@ def luz_dourada(ef, combo, W, H, fps):
     """Feixe de luz dourada (light leak) que atravessa a cena na diagonal, somando luz de forma suave."""
     t0, dur = ef["inicio"], float(ef.get("duracao", 1.6))
     forca = clamp(float(ef.get("forca", 1.0)), 0.3, 1.6)
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    diag = (xx / W * 0.8 + yy / H * 0.5) / 1.3
-    dourado = np.array(cor("dourado_destaque"), np.float32)
+    # o feixe é uma mancha de luz bem suave: calculado num mapa 8 vezes menor e ampliado (igual a olho e na conta)
+    ph, pw = max(2, H // 8), max(2, W // 8)
+    yy, xx = np.mgrid[0:ph, 0:pw].astype(np.float32)
+    diag = ((xx + 0.5) / pw * 0.8 + (yy + 0.5) / ph * 0.5) / 1.3
+    dourado = cor("dourado_destaque")
 
     def f(q, t):
         if t < t0 or t > t0 + dur:
             return q
+        if q.shape[:2] != (H, W):
+            return q
         u = clamp((t - t0) / dur)
         centro = -0.3 + 1.6 * ease_in_out(u)
-        feixe = np.exp(-((diag - centro) / 0.16) ** 2)[..., None] * math.sin(u * math.pi) * 0.42 * forca
-        if feixe.shape[:2] != q.shape[:2]:
-            return q
-        out = q.astype(np.float32)
-        out = out + (255 - out) * feixe * (dourado / 255)          # tela (screen): clareia sem estourar
-        return np.clip(out, 0, 255).astype(np.uint8)
+        feixe = np.exp(-((diag - centro) / 0.16) ** 2) * (math.sin(u * math.pi) * 0.42 * forca)
+        return acelera.luz(q, feixe, dourado)                       # tela (screen): clareia sem estourar
     return f
 
 

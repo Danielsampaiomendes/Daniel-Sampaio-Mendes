@@ -27,16 +27,59 @@ previa:
   preset: superfast
   crf: 23
   kbps_hardware: 6000          # no Mac a prévia também sai pelo hardware (libx264 de reserva)
-  preset_master: ultrafast    # master intermediário da prévia (a final grava o master em veryfast)
+  preset_master: ultrafast    # master intermediário da prévia (só com o direto desligado)
 
-# Master intermediário da final (o arquivo que vai para a exportação)
+# Gravar a final e a prévia direto dos quadros compostos (uma codificação só, sem master intermediário).
+direto:
+  ligado: true                # false: volta ao caminho antigo (master + exportação) em tudo
+  previa: true
+  final: true                 # a final em HEVC (modo alta qualidade) continua pelo master, em 2 passes
+  # Final que passa do limite_mb na qualidade da regra (crf):
+  #   dois_passes: grava na qualidade cheia (guardando a análise do codificador, sem mudar o arquivo nem o tempo)
+  #                e, só se passar do limite, compõe os quadros de novo e grava o 2º passe no tamanho exato. É o
+  #                2 passes de sempre, direto dos quadros: a melhor imagem que cabe no limite; custa mais uma volta.
+  #   teto:        o limite vai embutido na taxa máxima e o vídeo sai numa passada só (cerca de metade do tempo
+  #                quando passa do limite). Medido: em vídeo de dificuldade uniforme a qualidade empata com os
+  #                2 passes; em vídeo com trechos calmos e agitados, os agitados perdem.
+  # A prévia usa sempre o teto (é para assistir). No Mac com codificador de hardware nada disto entra: ele já
+  # grava na taxa que cabe no limite.
+  final_no_limite: dois_passes
+  janela_s: 2.0               # teto: folga da taxa (bufsize) em segundos, quanto um trecho difícil passa da média
+  margem: 0.97                # teto: fração do limite_mb que o vídeo pode ocupar
+  # Com o OpenCV, o app entrega o quadro ao FFmpeg já no formato do vídeo (YUV 4:2:0 bt709; na prévia, já em 720),
+  # em vez de mandar RGB para o FFmpeg converter. Antes de usar, o app prova uma vez que a cor sai igual à do
+  # FFmpeg (blocos de cor conhecida, diferença de até 2 níveis); se a prova falhar, vale o caminho de sempre.
+  yuv: auto                   # auto | nao (o FFmpeg converte a cor, como antes); ou variável DIVINE_SEM_YUV=1
+
+# Laço de quadros: quantos quadros a leitura adianta e quantos esperam o codificador (cada um ocupa ~6 MB em 1080x1920)
+laco:
+  quadros_adiantados: 3
+  quadros_na_fila: 3
+
+# Contas pesadas do quadro (câmera, zoom, desfoque, misturas) pelo OpenCV quando instalado (está no
+# requirements.txt; no Mac o app instala sozinho ao atualizar); sem ele, Pillow e numpy, com a mesma imagem
+# (1 a 4 níveis de cor de diferença, conferido nos testes).
+acelerar: auto                # auto | nao (nunca usa o OpenCV; a prévia volta ao atalho sem perspectiva)
+
+# Base (trabalho/base.mov): o bruto já cortado e tratado, feito uma vez por projeto e lido em cada render.
+# Codificação bem leve: grava em menos da metade do tempo, lê mais rápido e guarda mais detalhe que a antiga
+# (medium); em troca o arquivo de trabalho fica cerca de 2 vezes maior (não é o vídeo que vai para a rede).
+base:
+  preset: ultrafast
+  crf: 14
+
+# Master intermediário (só no caminho antigo: final em HEVC ou direto desligado)
 master:
   preset: veryfast
 
-# Versões renderizadas ao mesmo tempo (prévia e final): limite pelos núcleos do computador
+# Versões renderizadas ao mesmo tempo (prévia e final): limite pelos núcleos e pela memória do computador.
+# Cada versão já ocupa mais de um núcleo (laço, leitura e gravação), então juntas rendem mais que em fila:
+# medido num computador de 4 núcleos, 4 prévias juntas em 49 s contra 60 s de duas em duas.
 paralelo:
-  nucleos_por_versao: 2       # 8 núcleos: 3 versões juntas; 4 núcleos: 2 de cada vez
-  max_versoes: 3
+  nucleos_por_versao: 1       # 4 núcleos ou mais: as 4 versões juntas; 2 núcleos: 2 de cada vez
+  max_versoes: 4              # V1, V2, V3 e IA numa rodada só
+  memoria_por_versao_gb: 1.6  # pico medido de uma final em 1080x1920 (a prévia usa perto de 1 GB)
+  fracao_da_memoria: 0.6      # só esta parte da memória do computador entra na conta (8 GB: 3 versões juntas)
   final: true                 # a final também em paralelo (cada versão num processo)
 
 # Porcentagem do painel: quanto do tempo de cada versão é o render dos quadros (o resto é a exportação)

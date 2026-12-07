@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config"
 
 
+# o leitor em C (libyaml, que vem junto no PyYAML) lê as regras várias vezes mais rápido; o resultado é o mesmo
+_LEITOR = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
 class ErroDeConfig(yaml.YAMLError, ValueError):
     """Arquivo de regras (config/*.yaml) com erro de escrita: a mensagem diz qual arquivo e qual linha."""
 
@@ -21,7 +25,7 @@ class ErroDeConfig(yaml.YAMLError, ValueError):
 def load(name: str) -> dict:
     try:
         with open(CONFIG / f"{name}.yaml", encoding="utf-8") as f:
-            return yaml.safe_load(f) or {}
+            return yaml.load(f, Loader=_LEITOR) or {}
     except yaml.YAMLError as e:
         marca = getattr(e, "problem_mark", None)
         onde = f", linha {marca.line + 1}" if marca else ""

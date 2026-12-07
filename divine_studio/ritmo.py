@@ -10,6 +10,7 @@ import random
 
 import numpy as np
 
+from . import acelera
 from .config import ROOT, load
 
 SEM_RITMO = {"tv"}
@@ -324,10 +325,10 @@ def grade_epica(forca: float):
     g = np.clip((curva + luz * 0.015) * 255, 0, 255).astype(np.uint8)
     b = np.clip((curva - luz * 0.03 - forca * 0.01) * 255, 0, 255).astype(np.uint8)
 
+    tab = np.stack([r, g, b], axis=1)
+
     def f(q, t):
-        out = np.empty_like(q)
-        out[..., 0], out[..., 1], out[..., 2] = r[q[..., 0]], g[q[..., 1]], b[q[..., 2]]
-        return out
+        return acelera.tabela(q, tab)
     return f
 
 

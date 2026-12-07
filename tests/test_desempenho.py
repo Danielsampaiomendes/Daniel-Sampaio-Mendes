@@ -133,12 +133,42 @@ def test_progresso_da_versao_e_porcentagem_do_painel(capsys):
     assert porcentagem_do_log("sem nada") is None
 
 
-@pytest.mark.parametrize("nucleos,versoes,esperado", [(8, 3, 3), (4, 3, 2), (2, 3, 1), (1, 3, 1), (16, 3, 3),
-                                                      (8, 1, 1)])
+def test_progresso_direto_so_chega_a_100_com_o_arquivo_pronto(capsys):
+    """Gravando direto dos quadros, o laço para em 99%: os 100% só saem com o arquivo pronto (a final que passa do
+    limite ainda é ajustada em 2 passes depois do laço). E a porcentagem nunca volta, mesmo se o laço recomeçar."""
+    def pcts():
+        return [int(ln.rsplit(" ", 1)[1].rstrip("%")) for ln in capsys.readouterr().out.splitlines() if "progresso V2" in ln]
+    pr = render.Progresso("V2", direto=True)
+    for k in range(101):
+        pr.render(k / 100)
+    vistos = pcts()
+    assert vistos[0] == 0 and vistos == sorted(vistos) and 99 - pr.passo <= vistos[-1] <= 99
+    for k in range(101):                                         # o laço rodou de novo (codificador de reserva)
+        pr.render(k / 100)
+    assert all(vistos[-1] < p <= 99 for p in pcts())
+    pr.exportar(1.0)
+    assert pcts() == [100]
+    pr.exportar(1.0)
+    assert pcts() == []                                          # e não repete
+
+
+@pytest.mark.parametrize("nucleos,versoes,esperado", [(8, 3, 3), (4, 3, 3), (4, 4, 4), (2, 3, 2), (1, 3, 1),
+                                                      (16, 4, 4), (16, 6, 4), (8, 1, 1)])
 def test_versoes_em_paralelo_pelo_numero_de_nucleos(monkeypatch, nucleos, versoes, esperado):
+    """Juntas rendem mais que em fila: até 4 de uma vez, uma por núcleo (com memória de sobra)."""
     import os
     monkeypatch.setattr(os, "cpu_count", lambda: nucleos)
+    monkeypatch.setattr(render, "memoria_gb", lambda: 32.0)
     assert render.versoes_em_paralelo(versoes) == esperado
+
+
+@pytest.mark.parametrize("memoria,esperado", [(32.0, 4), (16.0, 4), (8.0, 3), (7.7, 3), (4.0, 1), (2.0, 1), (None, 4)])
+def test_versoes_em_paralelo_respeita_a_memoria(monkeypatch, memoria, esperado):
+    """Cada versão pede perto de 1,6 GB no pico: com pouca memória, menos versões de cada vez (nunca zero)."""
+    import os
+    monkeypatch.setattr(os, "cpu_count", lambda: 8)
+    monkeypatch.setattr(render, "memoria_gb", lambda: memoria)
+    assert render.versoes_em_paralelo(4) == esperado
 
 
 def test_camada_mistura_so_a_parte_visivel_igual_pixel_a_pixel():

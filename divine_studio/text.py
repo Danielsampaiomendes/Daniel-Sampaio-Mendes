@@ -210,13 +210,13 @@ def _expandir(bbox, size, m):
 
 
 def com_sombra(img: Image.Image, raio: int, opacidade: float = 0.55, dy: int = 3) -> Image.Image:
+    """Sombra preta e suave atrás do texto. A sombra é toda preta, então só a transparência dela precisa ser
+    borrada: um canal em vez de quatro, com o mesmo resultado ponto a ponto e menos da metade do tempo."""
     m = raio * 3
-    base = Image.new("RGBA", (img.width + 2 * m, img.height + 2 * m), (0, 0, 0, 0))
-    a = img.getchannel("A").point(lambda v: int(v * opacidade))
-    sh = Image.new("RGBA", img.size, (0, 0, 0, 255))
-    sh.putalpha(a)
-    base.alpha_composite(sh, (m, m + dy * SS))
-    base = base.filter(ImageFilter.GaussianBlur(raio))
+    alfa = Image.new("L", (img.width + 2 * m, img.height + 2 * m), 0)
+    alfa.paste(img.getchannel("A").point(lambda v: int(v * opacidade)), (m, m + dy * SS))
+    base = Image.new("RGBA", alfa.size, (0, 0, 0, 0))
+    base.putalpha(alfa.filter(ImageFilter.GaussianBlur(raio)))
     base.alpha_composite(img, (m, m))
     return base
 

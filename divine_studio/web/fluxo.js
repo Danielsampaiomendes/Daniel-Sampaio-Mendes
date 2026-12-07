@@ -14,6 +14,7 @@ const FX_ETAPAS = [
   [/legenda do post/i, "Escrevendo a legenda do post", 0.12, ["auto", "legenda"]],
   [/montando base|base:/i, "Montando o vídeo base", 0.15],
   [/voz:|ru[íi]do/i, "Limpando o som da voz", 0.2],
+  [/acima do limite|passou do limite/i, "Ajustando o tamanho para caber no limite", 0.5],   // final acima do limite_mb
   [/renderizando|estilo de edi|fontes [A-Z]\d|\[(V\d|IA)\]/i, "Gerando as versões", 0.25],
   [/revisor|exportando|registrad|[íi]ndice/i, "Conferindo e exportando a versão final", 0.9, ["final"]],
 ];
@@ -73,7 +74,8 @@ function fxEstimar(e, etapa) {
   const tipico = FX_TIPICO[e.acao] || 90;
   // no começo vale o tempo típico; com o render andando, vale o ritmo real
   const falta = f >= 0.3 ? e.segundos * (1 - f) / f : Math.max(tipico - e.segundos, 30);
-  const texto = e.segundos > tipico && f < 0.3 ? "está levando mais que o normal (o Mac pode estar ocupado)"
+  const texto = /caber no limite/.test(etapa.nome) ? "mais uma passada no vídeo, para o arquivo caber no limite"
+    : e.segundos > tipico && f < 0.3 ? "está levando mais que o normal (o Mac pode estar ocupado)"
     : falta < 15 && f >= 0.85 ? "quase pronto" : `faltam cerca de ${fxTempo(Math.max(15, Math.ceil(falta / 15) * 15))}`;
   return { f: Math.min(0.97, Math.max(0.04, f)), texto };
 }

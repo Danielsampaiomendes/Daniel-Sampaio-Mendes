@@ -1,6 +1,7 @@
 Pillow>=9.5
 numpy>=1.23
 PyYAML>=6.0
+opencv-python-headless>=4.8   # opcional: acelera a câmera, o zoom, o desfoque e a cor do vídeo (sem ele, Pillow e numpy)
 soundfile>=0.12   # opcional: o kit de SFX também é gerado sem ele
 pytest>=7         # testes
 # opcional: transcrição local para corte limpo e legenda da fala (ou use ASSEMBLYAI_API_KEY)

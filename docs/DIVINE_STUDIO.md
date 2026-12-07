@@ -2,6 +2,78 @@
 
 Ferramenta de edição de vídeo da Divine Medical Spa. Transforma os brutos em 3 versões prontas para postar, aplicando sozinha a marca, o template suave/glamour, o rodízio de fontes e SFX, a trilha original e o revisor de compliance.
 
+## Mais rápido, com a mesma qualidade (07/12/2026)
+
+Pedido do Renato: o app entregar o resultado mais rápido, sem perder qualidade. Medido num servidor de 4 núcleos com
+um bruto falado de 40 s (um vídeo de teste, difícil de comprimir), o código de antes e o de agora na mesma máquina,
+um depois do outro. No Mac os tempos são outros (lá a final sai pelo codificador de hardware), então o ganho pode
+ser maior ou menor que o da tabela:
+
+| O que você espera | Antes | Agora |
+|---|---|---|
+| Edição automática completa, do bruto até as 4 prévias para assistir | 220 s | 59 s |
+| As 4 prévias de novo, depois de um ajuste | 199 s | 45 s |
+| Exportar a final de uma versão que cabe no limite de tamanho | 139 s | 42 s |
+| Exportar a final de uma versão que passa do limite (ajuste em 2 passes) | 176 s | 72 s |
+
+A qualidade foi medida junto, comparando a final com os quadros compostos sem compressão (PSNR, quanto maior, mais
+fiel): a final que cabe no limite foi de 47,59 dB para 50,49 dB; a que passa do limite, com o mesmo tamanho de
+arquivo (28,3 MB), de 47,01 dB para 48,85 dB. Ficou mais rápido e um pouco mais fiel, porque a imagem passa por menos
+compressões no caminho. Em troca, os arquivos guardam mais detalhe e saem um pouco maiores: no teste, a prévia foi de
+13 MB para 15 MB e a final que cabe no limite, de 33 MB para 36 MB.
+
+O que mudou por dentro (tudo com interruptor em `config/exportacao.yaml`):
+
+- **Uma codificação só** (`direto:`): a final e a prévia são gravadas direto dos quadros compostos, sem o arquivo
+  intermediário (master) que antes era gravado e depois lido de novo. A qualidade da final é a mesma regra de sempre
+  (H.264 High, preset slow, crf 17, cor bt709, +faststart); só o caminho ficou mais curto, com uma geração de
+  compressão a menos. O limite de tamanho (`limite_mb`, 30 MB) segue a regra de sempre: a final é gravada na
+  qualidade cheia e, só se passar do limite, o tamanho é ajustado em 2 passes (`final_no_limite: dois_passes`). O 2º
+  passe também sai direto dos quadros: a primeira gravação já guarda a análise do codificador (sem mudar o arquivo
+  nem o tempo) e o app compõe os quadros de novo para gravar no tamanho exato, em vez de recodificar o arquivo
+  pronto. É a melhor imagem que cabe no limite. A prévia leva o limite embutido na taxa e sai sempre numa passada
+  só. Quem quiser a final também numa passada só pode pôr `final_no_limite: teto` (no teste, 40 s em vez de 72 s): em
+  vídeo de dificuldade uniforme a imagem empata com a dos 2 passes; em vídeo com trechos calmos e agitados, os
+  agitados perdem um pouco. A final em HEVC do modo alta qualidade continua pelo master, em 2 passes. Para voltar ao
+  caminho antigo: `direto: {ligado: false}`.
+- **Contas pesadas do quadro mais rápidas** (`acelerar:`, `divine_studio/acelera.py`): câmera, zoom, desfoque,
+  misturas e cor passam pelo OpenCV quando ele está instalado (entrou no `requirements.txt`; no Mac o app instala
+  sozinho ao atualizar). Sem ele o app usa Pillow e numpy, como sempre, e a imagem sai igual: os testes comparam os
+  dois caminhos em cada conta (1 a 4 níveis de cor de diferença, em 255). Como a versão do OpenCV do Mac pode ser
+  outra, o app prova o acelerador sozinho a cada uso (cada conta num quadro pequeno, comparada com o Pillow, em 2
+  milésimos de segundo): se der erro ou imagem diferente, o OpenCV fica de fora, sai um aviso no log e a edição segue
+  pelo Pillow. Para desligar: `acelerar: nao` ou a variável `DIVINE_SEM_OPENCV=1`. Com o OpenCV a prévia mostra a
+  câmera com a mesma perspectiva da final (antes a prévia usava um atalho sem a inclinação).
+- **Cor do vídeo feita no app** (`direto: yuv`): com o OpenCV, cada quadro já vai ao FFmpeg no formato do vídeo
+  (YUV 4:2:0 bt709; na prévia, já em 720 de largura). Antes de usar esse caminho o app prova, uma vez, que a cor sai
+  igual à do FFmpeg (blocos de cor conhecida, diferença de até 2 níveis); se a prova falhar, vale o caminho de sempre
+  e aparece um aviso no log. Para desligar: `yuv: nao` ou `DIVINE_SEM_YUV=1`.
+- **Textos e selos em inteiros**: as camadas de desenho fixo (texto, selo, degradê) são misturadas com tabelas
+  prontas, só onde aparecem e só enquanto estão no ar (`divine_studio/compositor.py`).
+- **O laço não espera** (`laco:`): uma thread adianta a leitura dos quadros da base e outra entrega os quadros
+  prontos ao FFmpeg, enquanto o laço compõe o seguinte.
+- **Base mais leve** (`base:`): o `trabalho/base.mov` (o bruto já cortado e tratado) é gravado numa codificação bem
+  leve, em menos da metade do tempo, e é lido mais rápido em cada render. Em troca esse arquivo de trabalho fica cerca
+  de 2 vezes maior (ele não é o vídeo que vai para a rede).
+- **Cada versão começa mais cedo**: o movimento da imagem é medido uma vez por base e guardado ao lado dela
+  (`base_movimento.json`); a medida de volume da mixagem fica guardada ao lado do WAV (`*_volume.json`), então a
+  final depois da prévia não mede de novo; a sombra dos textos borra um canal em vez de quatro (mesma imagem); as
+  regras em YAML são lidas pelo leitor em C.
+- **Versões juntas** (`paralelo:`): até 4 versões ao mesmo tempo, uma por núcleo, com limite pela memória (1,6 GB por
+  versão dentro de 60% da memória do computador: Mac de 8 GB faz 3 juntas, de 16 GB faz as 4).
+- **Folha de contato** (`trabalho/V1_quadros.jpg`): sai dos quadros do próprio laço, sem abrir o vídeo pronto.
+
+O que não mudou: a etapa de transcrição da fala e as regras de qualidade da final. O master antigo de uma versão
+(`trabalho/V1_master.mov`) é apagado quando ela é renderizada de novo pelo caminho direto, porque não é mais usado.
+No Mac a final continua saindo pelo codificador de hardware quando o FFmpeg tem; esse caminho não pôde ser medido
+no servidor, por isso existem a prova de cor e as reservas (hardware que falha refaz no libx264; cor rápida que
+falha refaz com a cor pelo FFmpeg).
+
+Testes: `tests/test_acelera.py` (as contas nos dois caminhos), `tests/test_direto.py` (gravação direta, prova de cor,
+limite de tamanho e reservas), `tests/test_arranque.py` (camadas, fundo do fechamento, medidas guardadas) e
+`tests/test_desempenho.py` (versões juntas). Regra para o futuro: toda aceleração nova entra com um teste que compara
+a imagem com o caminho de reserva e com um interruptor no YAML.
+
 ## Nível Edits e CapCut: design, fluxo, edição e imagens (06/12/2026)
 
 Quinze frentes (dez, depois mais três e no fim mais duas) trabalharam em paralelo para o Divine Studio chegar ao nível do Edits e do CapCut: visual de app
@@ -92,7 +164,8 @@ e desfazer, editor de fotos, exportação mais rápida e o app aprendendo com o 
   desligar: `video.hardware: nao` em `config/exportacao.yaml`). A prévia (`editar --rapido`) sai em 720 de largura com
   presets leves, com menos da metade do trabalho de exportação e arquivo menor (regras em `previa:`); a final não
   muda. As camadas de texto só são misturadas onde aparecem (mesmo resultado, pixel a pixel). As 3 versões renderizam
-  em paralelo também na final, com limite pelos núcleos (`paralelo:`, 2 núcleos por versão e no máximo 3 juntas). O
+  em paralelo também na final, com limite pelos núcleos e pela memória (`paralelo:`, uma versão por núcleo e até 4
+  juntas; ver "Mais rápido, com a mesma qualidade" no começo deste guia). O
   progresso real de cada versão aparece no log como `progresso V1: 42%`, e a tarefa do painel traz a `porcentagem`.
 - **O app aprende com o que você muda à mão**: quando a edição automática termina, o app guarda o plano que montou
   (`trabalho/plano_auto.yaml`). Quando você aprova, exporta a final ou marca como agendado ou postado, ele compara esse
@@ -420,7 +493,7 @@ Nada muda no que é exportado: o Estúdio só reorganiza as mesmas ferramentas.
 Ajustes finos: aba **Ajustar** (linha do tempo, textos, **Aa Estilo legenda**). Laboratório, Radar, Crescimento, IA,
 Referências, Imagens, TV, Storyboard e o projeto.yaml continuam no app, em **⋯ Mais ferramentas** (topo).
 
-Prévias em paralelo: cada versão renderiza num processo (metade dos núcleos do Mac), então as 4 saem perto do tempo de 2.
+Prévias em paralelo: cada versão renderiza num processo, até 4 juntas (uma por núcleo, com limite pela memória do Mac), então as 4 saem juntas, em menos tempo do que de duas em duas.
 
 ## "O app ainda não entende a sua fala" (08/11/2026)
 
@@ -720,11 +793,11 @@ Medidas e textos fixos de cada template ficam em `config/templates.yaml`; pessoa
 | Registro | Ao exportar a final: `docs/INDICE_VIDEOS_EDITADOS.md`, histórico de fontes e SFX no `docs/BANCO_HOOKS.md` (com a sugestão do próximo) e linha nova no `docs/MAPA_DO_REPOSITORIO.md` |
 | Revisão viral | Nota de 0 a 10 por versão (hook, retenção, leitura, áudio, glamour, compliance) com dicas no `relatorio.md` |
 | Compliance | Bloqueia antes e depois fora do uso interno, "Dr. George", marca Divine no template pessoal, música de fora sem licença, percentual, promessa, prazo garantido, comparação, medicamento, "implante hormonal", "nutrólogo" e "comenta PALAVRA"; avisa travessão, numeração, antes e depois e linguagem promocional; exige aviso e RT na legenda |
-| Exportação | x264 slow, tune film, aq-mode=3, crf 17; −16 LUFS; refaz em 2 passes se passar de 30 MB |
+| Exportação | Direto dos quadros compostos, numa codificação só: x264 slow, tune film, aq-mode=3, crf 17 (no Mac, o codificador de hardware); áudio em -14 LUFS (-16 na TV); ajusta o tamanho em 2 passes se passar de 30 MB |
 
 ## Arquivos
 
-- `divine_studio/`: código (cli, ingest, transcricao, corte, voz, legendas, hooks, templates/divine, text, brand, compositor, render, audio, exportar, compliance, rodizio)
+- `divine_studio/`: código (cli, ingest, transcricao, corte, voz, legendas, hooks, templates/divine, text, brand, compositor, render, acelera, audio, exportar, compliance, rodizio)
 - `config/`: tudo que é regra fica aqui, em YAML (marca, fontes, sfx, exportacao, compliance, preferencias, historico)
 - `tests/`: `python3 -m pytest tests -q`
 

@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import json
+import os
 import shutil
 import sys
 import time
@@ -76,7 +77,9 @@ def _digital_base(p, tamanho=None) -> str:
             arquivos[c["arquivo"]] = [st.st_size, int(st.st_mtime)]
         except (SystemExit, OSError, KeyError):
             arquivos[c.get("arquivo", "?")] = None
-    cfg = {"exportacao": load("exportacao"), "animacao": load("preferencias").get("animacao")}
+    exp = load("exportacao")                 # só o que muda a base: mexer no limite de MB ou no paralelo não a refaz
+    cfg = {"exportacao": {k: exp.get(k) for k in ("fps", "formatos", "base", "alta_qualidade", "qualidade")},
+           "animacao": load("preferencias").get("animacao")}
     return json.dumps({**{k: p.get(k) for k in ("clipes", "dissolve", "zoom_respiro", "formato", "template", "qualidade", "cor")},
                        "tamanho": tamanho, "arquivos": arquivos, "cfg": cfg}, sort_keys=True, default=str)
 
@@ -222,7 +225,7 @@ def cmd_editar(a):
     efeitos3d.RAPIDO["ligado"] = bool(getattr(a, "rapido", False))
     from .audio import ler_audio, mixar, salvar_wav
     from .compliance import linha_checklist, revisar
-    from .exportar import exportar, quadros
+    from .exportar import Direto, FolhaDoLaco, exportar, pode_direto, quadros
     from .compliance import nota_viral
     from .render import renderizar
     from .rodizio import escolher_fontes, escolher_sfx, registrar
@@ -280,6 +283,12 @@ def cmd_editar(a):
         extras_video.append((arq_ex, ex["largura"], ex["altura"]))
     dur = float(meta["duracao"])
     print(f"  base: {dur:.1f}s · alta qualidade: {'sim' if meta['alta_qualidade'] else 'não'}")
+    if os.environ.get("DIVINE_FILHO") != "1" and not getattr(a, "storyboard", False):
+        try:                                   # o movimento da base serve a todas as versões: mede já, em paralelo
+            from . import atencao as _at
+            _at.adiantar_movimento(base)
+        except Exception:
+            pass
     p["_base_meta"] = meta
     if transcrever_fn:
         from .legendas import palavras_na_base
@@ -444,10 +453,6 @@ def cmd_editar(a):
                     musica=_musica(p), volume_trilha_db=aud.get("volume_trilha_db"))
         wav = trabalho / f"{nome}_mix.wav"
         salvar_wav(mix, wav)
-        master = trabalho / f"{nome}_master.mov"
-        prog = Progresso(nome, rapido=a.rapido)
-        seg = renderizar(base, plano, W, H, fps, wav, master, dur, (bw, bh), extras_video, rapido=a.rapido,
-                         ao_progresso=prog.render)
         hook_txt = " ".join(b.get("titulo", "") for b in (v.get("hook") or [])) if isinstance(v.get("hook"), list) \
             else (v.get("hook") or {}).get("titulo", "")
         hook_slug = slug(hook_txt.replace("*", ""), 28) if hook_txt.strip() else ""
@@ -459,8 +464,26 @@ def cmd_editar(a):
         arq = arq.replace("__", "_").replace("_.mp4", ".mp4")
         if a.rapido:
             arq = arq.replace(".mp4", "_PREVIA.mp4")
-        ex = exportar(master, saida / arq, alta_qualidade=meta["alta_qualidade"], rapido=a.rapido,
-                      limite_mb=p.get("limite_mb"), tv=p.get("formato") == "tv", ao_progresso=prog.exportar)
+        master = trabalho / f"{nome}_master.mov"
+        folha_laco = None
+        if pode_direto(meta["alta_qualidade"], a.rapido):
+            # a final (ou a prévia) sai direto dos quadros compostos: uma codificação só, sem master no meio
+            prog = Progresso(nome, rapido=a.rapido, direto=True)
+            direto = Direto(saida / arq, wav, plano.duracao_total, limite_mb=p.get("limite_mb"), rapido=a.rapido,
+                            tv=p.get("formato") == "tv", tamanho=(W, H))
+            folha_laco = FolhaDoLaco(plano.duracao_total, fps)   # a folha de contato sai dos quadros do próprio laço
+            ex = direto.gravar(lambda opcoes, arquivo, entrada_yuv=None: renderizar(
+                base, plano, W, H, fps, wav, arquivo, dur, (bw, bh), extras_video, rapido=a.rapido,
+                ao_progresso=prog.render, codificador=opcoes, ao_quadro=folha_laco.quadro, entrada_yuv=entrada_yuv))
+            seg = ex["segundos"]
+            prog.exportar(1.0)
+            master.unlink(missing_ok=True)          # master de um render antigo: não é mais usado, só ocupa disco
+        else:
+            prog = Progresso(nome, rapido=a.rapido)
+            seg = renderizar(base, plano, W, H, fps, wav, master, dur, (bw, bh), extras_video, rapido=a.rapido,
+                             ao_progresso=prog.render)
+            ex = exportar(master, saida / arq, alta_qualidade=meta["alta_qualidade"], rapido=a.rapido,
+                          limite_mb=p.get("limite_mb"), tv=p.get("formato") == "tv", ao_progresso=prog.exportar)
         nota = nota_viral(p, plano, ach_v, voz is not None)
         n_ef = len([e for e in (p.get("efeitos") or []) + (getattr(plano, "efeitos_auto", None) or [])])
         try:                                               # onde a atenção pode cair (e como resolver)
@@ -485,7 +508,9 @@ def cmd_editar(a):
                 {"arquivo": f"saida/{arq}", "palavras": p["_fala"]}, ensure_ascii=False), encoding="utf-8")
         if not a.rapido and not a.teste and not p.get("uso_interno_sem_entrega"):
             _entregar(p, saida / arq, nome)
-        folha = quadros(saida / arq, trabalho / f"{nome}_quadros.jpg")
+        arq_folha = trabalho / f"{nome}_quadros.jpg"
+        folha = folha_laco.salvar(arq_folha) if folha_laco is not None and folha_laco.completa() \
+            else quadros(saida / arq, arq_folha)
         print(f"  ✓ {arq} · {ex['mb']} MB · render {seg:.0f}s")
         resultado.append({"nome": nome, "arquivo": arq, "mb": ex["mb"], "fontes": fontes[i], "hook_id": v.get("hook_id"),
                           "hook": hook_txt, "sfx_abertura": sfx_a[i], "sfx_fechamento": sfx_f[i],
@@ -547,7 +572,8 @@ def _render_paralelo(pasta: Path, nomes: list, n_par: int, trabalho: Path, args:
                                      "--versoes", n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
             for linha in proc.stdout:
                 ln = linha.rstrip()
-                if ln.startswith(("  ✓", "• " + n, "  aviso", "  [", "  estilo", "  ritmo", "  progresso")) \
+                # "  • ": o passo a mais da final que passa do limite de tamanho (o painel mostra "Ajustando o tamanho")
+                if ln.startswith(("  ✓", "• " + n, "  aviso", "  [", "  estilo", "  ritmo", "  progresso", "  • ")) \
                         or "Erro" in ln or "erro" in ln:
                     print(f"  [{n}] {ln.strip()}", flush=True)
             if proc.wait() != 0:

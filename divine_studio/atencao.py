@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +16,7 @@ import numpy as np
 PASSO = 0.5
 
 
-def _movimento(video: Path, dur: float) -> np.ndarray:
+def _medir_movimento(video: Path) -> np.ndarray | None:
     """Diferença média entre quadros (2 por segundo, em miniatura): 0 = parado, 1 = muito movimento."""
     w, h = 48, 86
     try:
@@ -24,12 +25,52 @@ def _movimento(video: Path, dur: float) -> np.ndarray:
         q = np.frombuffer(r.stdout, np.uint8)
         n = len(q) // (w * h)
         if n < 2:
-            return np.zeros(int(dur / PASSO) + 1)
+            return None
         q = q[: n * w * h].reshape(n, h, w).astype(np.float32)
         d = np.concatenate([[0.0], np.abs(np.diff(q, axis=0)).mean(axis=(1, 2))])
         return np.clip(d / 12.0, 0, 1)
     except (subprocess.SubprocessError, OSError):
+        return None
+
+
+def _movimento(video: Path, dur: float) -> np.ndarray:
+    """O movimento da imagem ao longo do vídeo. É da base, igual para todas as versões e para a final: medido uma
+    vez (lê o vídeo inteiro) e guardado ao lado dela; vale enquanto o arquivo for o mesmo."""
+    video = Path(video)
+    arq = video.with_name(f"{video.stem}_movimento.json")
+    andando = _MEDINDO.get(str(video))
+    if andando is not None and andando is not threading.current_thread():
+        andando.join(timeout=150)               # já está sendo medido (adiantar_movimento): espera em vez de medir de novo
+    chave = None
+    try:
+        st = video.stat()
+        chave = [st.st_size, st.st_mtime_ns]
+        d = json.loads(arq.read_text(encoding="utf-8"))
+        if d.get("chave") == chave:
+            return np.asarray(d["movimento"], dtype=float)
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    mov = _medir_movimento(video)
+    if mov is None:
         return np.zeros(int(dur / PASSO) + 1)
+    mov = np.round(mov.astype(float), 4)        # o mesmo número na 1ª vez e nas vezes em que vem do arquivo
+    if chave is not None:
+        try:
+            from .guardar import gravar_texto
+            gravar_texto(arq, json.dumps({"chave": chave, "movimento": [float(x) for x in mov]}))
+        except OSError:
+            pass
+    return mov
+
+
+_MEDINDO: dict = {}
+
+
+def adiantar_movimento(video: Path) -> None:
+    """Mede o movimento da base numa thread, enquanto o resto da edição anda (as versões encontram pronto)."""
+    t = threading.Thread(target=lambda: _movimento(video, 0.0), daemon=True)
+    _MEDINDO[str(Path(video))] = t
+    t.start()
 
 
 def analisar(plano, projeto: dict, voz: np.ndarray | None, base_video: Path, sr: int = 48000) -> dict:

@@ -360,10 +360,13 @@ def construir_base(projeto: dict, W: int, H: int, saida: Path, forcar_hq: bool |
     filtros.append(f"[vc]{','.join(pos)}[vout]")
 
     saida.parent.mkdir(parents=True, exist_ok=True)
-    crf = str(hqcfg["crf_intermediario"] if hq_geral else 14)
+    # a base é um arquivo de trabalho: codificação bem leve (rápida de gravar e de ler em cada render) e com
+    # qualidade de sobra (config/exportacao.yaml > base)
+    bcfg = exp.get("base") or {}
+    crf = str(hqcfg["crf_intermediario"] if hq_geral else bcfg.get("crf", 14))
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", *entradas,
            "-filter_complex", ";".join(filtros), "-map", "[vout]", "-map", "[ac]",
-           "-c:v", "libx264", "-preset", "medium", "-crf", crf, "-pix_fmt", "yuv420p",
+           "-c:v", "libx264", "-preset", str(bcfg.get("preset", "ultrafast")), "-crf", crf, "-pix_fmt", "yuv420p",
            "-c:a", "pcm_s16le", "-ar", "48000", str(saida)]
     rodar(cmd)
     meta = {"duracao": round(total, 3), "largura": W, "altura": H, "fps": fps, "alta_qualidade": hq_geral,

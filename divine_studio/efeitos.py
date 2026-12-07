@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from . import acelera
 from .anim import clamp, ease_in_out, ease_out
 from .compositor import Camada, CamadaAnimada
 from .config import cor, load
@@ -551,7 +552,7 @@ def zoom_digital(ef, combo, W, H, fps):
         cw, ch = int(w / s), int(h / s)
         x = int(clamp(px * w - cw / 2, 0, w - cw))
         y = int(clamp(py * h - ch / 2, 0, h - ch))
-        return np.array(Image.fromarray(q[y:y + ch, x:x + cw]).resize((w, h), Image.BICUBIC))
+        return acelera.recorte(q, (x, y, x + cw, y + ch), cubico=True)
     return f
 
 

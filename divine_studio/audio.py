@@ -5,6 +5,7 @@ rápido, soltura lenta), a mixagem nunca estoura (teto em dBFS) e o volume final
 2 passes (mede com loudnorm print_format=json e aplica o ganho exato), com teto de pico de -1 dBTP."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -283,17 +284,59 @@ def medir_volume(arquivo: Path, alvo: float = -14.0, tp: float = -1.5, lra: floa
     return out
 
 
-def filtro_volume_final(arquivo: Path | None, alvo: float) -> str:
+_MEDIDA = ("lufs", "pico_dbtp", "lra", "limiar", "offset")
+
+
+def _impressao(arquivo: Path) -> str | None:
+    """Impressão digital do conteúdo do arquivo: o mesmo som tem a mesma medida, mesmo regravado."""
+    h = hashlib.sha1()
+    try:
+        with open(arquivo, "rb") as f:
+            for parte in iter(lambda: f.read(1 << 20), b""):
+                h.update(parte)
+    except OSError:
+        return None
+    return h.hexdigest()
+
+
+def medir_volume_guardando(arquivo: Path, alvo: float = -14.0, tp: float = -1.5, lra: float = 11.0) -> dict | None:
+    """medir_volume com a medida guardada ao lado do arquivo (`<nome>_volume.json`). A prévia e a final de uma
+    versão usam a mesma mixagem, byte a byte: a final (e cada prévia refeita só por causa do visual) aproveita a
+    medida em vez de medir de novo. A chave é o conteúdo do áudio mais o alvo: som diferente, medida nova."""
+    arquivo = Path(arquivo)
+    guardado = arquivo.with_name(arquivo.stem + "_volume.json")
+    marca = _impressao(arquivo)
+    chave = [marca, float(alvo), float(tp), float(lra)]
+    if marca:
+        try:
+            d = json.loads(guardado.read_text(encoding="utf-8"))
+            m = d.get("medida") if isinstance(d, dict) and d.get("chave") == chave else None
+            if isinstance(m, dict) and all(isinstance(m.get(k), (int, float)) and math.isfinite(m[k]) for k in _MEDIDA):
+                return {k: float(m[k]) for k in _MEDIDA}
+        except (OSError, ValueError):
+            pass
+    m = medir_volume(arquivo, alvo, tp, lra)
+    if m and marca:
+        try:
+            from .guardar import gravar_texto
+            gravar_texto(guardado, json.dumps({"chave": chave, "medida": m}))
+        except OSError:
+            pass
+    return m
+
+
+def filtro_volume_final(arquivo: Path | None, alvo: float, guardar: bool = False) -> str:
     """Filtro de volume da exportação: loudnorm no alvo de LUFS com teto de pico (config/audio.yaml > exportacao).
     Com dois_passes, mede o arquivo antes e passa as medidas ao loudnorm (ganho exato, linear quando os picos
-    deixam); sem medida, o loudnorm de um passo (o de sempre)."""
+    deixam); sem medida, o loudnorm de um passo (o de sempre). guardar: a medida fica ao lado do arquivo e é
+    reaproveitada enquanto o áudio for o mesmo (a mixagem da versão, em `trabalho/`)."""
     c = cfg_audio().get("exportacao") or {}
     tp = float(c.get("teto_pico_dbtp", -1.0)) - float(c.get("margem_codec_db", 0.5))
     lra = float(c.get("lra", 11))
     um = f"loudnorm=I={float(alvo):g}:TP={tp:g}:LRA={lra:g}"
     if arquivo is None or not c.get("dois_passes", True):
         return um
-    m = medir_volume(Path(arquivo), alvo, tp, lra)
+    m = (medir_volume_guardando if guardar else medir_volume)(Path(arquivo), alvo, tp, lra)
     if not m:
         return um
     return (f"{um}:measured_I={m['lufs']:.2f}:measured_TP={m['pico_dbtp']:.2f}:measured_LRA={m['lra']:.2f}:"

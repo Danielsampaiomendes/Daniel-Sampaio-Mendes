@@ -20,6 +20,7 @@ import math
 import numpy as np
 from PIL import Image, ImageFilter
 
+from . import acelera
 from .anim import clamp, ease_in_out, ease_out
 from .config import cor
 
@@ -35,7 +36,7 @@ def _zoom(q: np.ndarray, s: float, cx: float = 0.5, cy: float = 0.5) -> np.ndarr
     cw, ch = w / s, h / s
     x0 = clamp(cx * w - cw / 2, 0, w - cw)
     y0 = clamp(cy * h - ch / 2, 0, h - ch)
-    return np.asarray(Image.fromarray(q).resize((w, h), Image.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch)))
+    return acelera.recorte(q, (x0, y0, x0 + cw, y0 + ch))
 
 
 def zoom_batida(ef, combo, W, H, fps):
@@ -54,14 +55,14 @@ def zoom_batida(ef, combo, W, H, fps):
 
 def flash(ef, combo, W, H, fps):
     t0, dur = ef["inicio"], float(ef.get("duracao", 0.3))
-    alvo = np.array(cor("dourado_destaque") if ef.get("cor") == "dourado" else (255, 255, 255), np.float32)
+    alvo = cor("dourado_destaque") if ef.get("cor") == "dourado" else (255, 255, 255)
 
     def f(q, t):
         if not _dentro(t, t0, dur):
             return q
         u = (t - t0) / dur
         a = (1 - u) ** 2 * float(ef.get("forca", 0.85))
-        return (q.astype(np.float32) * (1 - a) + alvo * a).astype(np.uint8)
+        return acelera.para_cor(q, alvo, a)
     return f
 
 
@@ -137,11 +138,12 @@ def zoom_blur(ef, combo, W, H, fps):
         forca = math.sin(math.pi * (t - t0) / dur)
         if forca < 0.05:
             return q
-        acc = q.astype(np.float32)
+        acc = q.astype(np.uint16)                               # soma em inteiros: mesma média, sem float
         passos = 5
         for k in range(1, passos):
-            acc += _zoom(q, 1 + 0.035 * k * forca).astype(np.float32)
-        return (acc / passos).astype(np.uint8)
+            acc += _zoom(q, 1 + 0.035 * k * forca)
+        acc //= passos
+        return acc.astype(np.uint8)
     return f
 
 
@@ -155,8 +157,7 @@ def pulso(ef, combo, W, H, fps):
             return q
         fase = ((t - t0) % periodo) / periodo
         p = math.exp(-fase * 9)                                 # bate e solta, em cada tempo
-        z = _zoom(q, 1 + 0.03 * p)
-        return np.clip(z.astype(np.float32) * (1 + 0.10 * p), 0, 255).astype(np.uint8)
+        return acelera.ganho(_zoom(q, 1 + 0.03 * p), 1 + 0.10 * p)
     return f
 
 
@@ -169,9 +170,7 @@ def revelar_foco(ef, combo, W, H, fps):
         r = (1 - ease_out((t - t0) / dur)) * 14
         if r < 0.4:
             return q
-        h, w = q.shape[:2]
-        return np.asarray(Image.fromarray(q).resize((w // 2, h // 2), Image.BILINEAR)
-                          .filter(ImageFilter.GaussianBlur(r / 2)).resize((w, h), Image.BILINEAR))
+        return acelera.borrado(q, 2, r / 2)
     return f
 
 
@@ -184,9 +183,7 @@ def cor_volta(ef, combo, W, H, fps):
         u = (t - t0) / dur
         cinza_ate = 0.55                                        # preto e branco e, de repente, a cor volta suave
         a = 1.0 if u < cinza_ate else 1 - ease_in_out((u - cinza_ate) / (1 - cinza_ate))
-        qf = q.astype(np.float32)
-        cinza = (qf @ np.array([0.299, 0.587, 0.114], np.float32))[..., None]
-        return (qf * (1 - a) + cinza * a).astype(np.uint8)
+        return acelera.dessaturar(q, a)
     return f
 
 
