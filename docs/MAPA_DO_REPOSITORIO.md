@@ -48,11 +48,13 @@ Hooks citados pelo código do `docs/BANCO_HOOKS.md` (A-, B-, C- = bloco do banco
 - Peças estáticas antigas: `Carrossel_CMSlim/CO2/Endolaser_card1/3.png`, `Divine_LaserCO2_TV_4K.png`.
 - Tráfego pago e campanhas (jun/2026): `Briefing_Criativos_*_Meta_Junho_2026.docx`, `Plano_Google_Ads_Negativas_e_Recomendacoes.xlsx`, `Divine_ClassPass_AdStudio.html`, `Divine_ClassPass_Textos_Anuncios_Meta.md`, `Carrossel_Protocolo_Divine_Guia.docx`, `Copy_CMSlim_Antes_Depois_Instagram.md`.
 
+- Painel "Dia do Dr. Daniel" (28/12/2026): página privada no Claude com decisões, agenda, compras, contas e engajamento: https://claude.ai/artifact/P5T8seJn5rtzwr8gkCUqjp. Os dados ficam só no painel, nunca neste repositório.
+
 ## 3. Lacunas: documentado mas sem arquivo na pasta
 
 - **Código dos templates de Reels**: os originais foram gerados em sessões do Claude na nuvem e não foram salvos. Em 28/10/2026 o Divine Studio (fase 1) recriou o template Divine suave; TV, Daniel, George, React, pessoal, legendas animadas e efeitos EC/EV ficam para as fases 2 a 4 (ver `docs/DIVINE_STUDIO.md`).
 - **Brutos**: a pasta não guarda os vídeos brutos (só os editados). Daqui em diante, cada bruto vai em `projetos/<projeto>/bruto/`.
-- Não existem `tools/`, `.claude/`, `bake.py`, `clean_voice.py`, timelines, `cuts.json`, `edited-transcript.json` nem projetos `video-*` (o `PROMPT_Divine_Studio.md` supõe esses nomes; ajustar na Fase 0).
+- Não existem `tools/`, `bake.py`, `clean_voice.py`, timelines, `cuts.json`, `edited-transcript.json` nem projetos `video-*` (o `PROMPT_Divine_Studio.md` supõe esses nomes; ajustar na Fase 0).
 - Projetos citados no conhecimento sem pasta: Reels lipedema, CO2 manchas senis nas mãos (referência oficial da TV), CO2 cicatrizes e estrias, George (glúteo, lifting facial, aumento peniano, Lift Invisível), Hybrius, Phosphocol, exossomo, máscara de LED, limpeza de pele + bota, Endolaser por dentro e por fora (27/10), Endolaser no braço, acupuntura, obesidade sarcopênica, CMSlim com o Dr. Daniel deitado, React quiet beauty, Nayara CO2 pele negra, bariátrica da Dra. Isis, soroterapia, Consulta VIP, Espelho, treino, Outubro Rosa, "Pequenas vitórias" e "Pensamento do dia".
 - Índices e bancos que vivem só no projeto do app (não estão na pasta): `claude/indice-videos-editados*.md` (5 arquivos), `claude/posts-tweet-banco-24-10.md`, `claude/template-pensamento-do-dia.md`, `claude/fila-postagem-em-breve.md`, `claude/banco-viral-integrado.md`, `claude/efeitos-cineticos.md`, `contexto-divine-medical-spa.md`, `claude/identidade-visual-wordmark.md`.
 - Fotos oficiais de perfil do Dr. Daniel (terno azul) e do George, base do "Pensamento do dia" (mão no queixo, blazer, camisa jeans): não estão na pasta.

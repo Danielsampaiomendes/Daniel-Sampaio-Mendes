@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__claude-code-remote__list_events",
+      "mcp__claude-artifacts__db_list",
+      "mcp__Metricool_Social_Media_Management__getAnalyticsDataByMetrics",
+      "mcp__claude-artifacts__describe_capabilities",
+      "mcp__claude-artifacts__guide",
+      "mcp__Gmail__search_threads",
+      "mcp__Gmail_eb07ae67__search_threads",
+      "mcp__Gmail_d16a9069__search_threads",
+      "mcp__claude-artifacts__read_artifact",
+      "mcp__claude-artifacts__list_artifacts",
+      "mcp__Metricool_Social_Media_Management__getBestTimeToPostByNetwork",
+      "mcp__Metricool_Social_Media_Management__getScheduledPosts",
+      "mcp__memory__memory_list",
+      "mcp__claude-code-remote__list_sessions",
+      "mcp__claude-code-remote__list_triggers",
+      "mcp__Google_Calendar__list_calendars",
+      "mcp__Google_Calendar__list_events",
+      "mcp__Supabase__list_projects"
+    ]
+  }
+}
