@@ -36,7 +36,11 @@
       "mcp__Metricool_Social_Media_Management__getBrandSettings",
       "mcp__Gmail__get_thread",
       "mcp__Gmail_d16a9069__get_thread",
-      "mcp__Gmail_eb07ae67__get_thread"
+      "mcp__Gmail_eb07ae67__get_thread",
+      "WebSearch",
+      "mcp__vidIQ__vidiq_balance",
+      "mcp__vidIQ__vidiq_instagram_tiktok_outlier_search",
+      "mcp__vidIQ__vidiq_ig_profile_reels"
     ]
   },
   "hooks": {

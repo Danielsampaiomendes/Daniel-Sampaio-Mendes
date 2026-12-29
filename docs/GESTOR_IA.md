@@ -33,11 +33,12 @@ Uma resposta no painel vale como decisão registrada. A execução fora do paine
 
 1. Pegar `proximo` em `gestor/estudo`.
 2. Fazer uma pergunta que mude uma decisão, medir no sistema e comparar com pelo menos dois períodos.
-3. Procurar a explicação contrária: recesso, amostra pequena, dado faltando, lançamento errado.
-4. Gravar em `licoes` o achado, a ação e a confiança (alta, média ou baixa, com o motivo). Lição repetida atualiza a antiga.
-5. Se virar decisão, criar um item, com no máximo 3 novos por dia fora das urgências.
-6. Depois da decisão, voltar ao número em 14 dias e registrar se funcionou.
-7. Avançar a fila.
+3. Pesquisar fora como outros resolvem: web (fontes oficiais e estudos antes de blog de quem vende ferramenta) e Instagram. Nunca pôr dado de paciente, da equipe ou número da clínica na busca. Busca no Instagram gasta crédito do vidIQ: no máximo uma por dia.
+4. Procurar a explicação contrária: recesso, amostra pequena, dado faltando, lançamento errado.
+5. Gravar em `licoes` o achado, a ação e a confiança (alta, média ou baixa, com o motivo). Lição repetida atualiza a antiga.
+6. Resolver até onde a alçada deixa: texto pronto, passo a passo ou lista em ordem. Se depender de decisão, criar um item, com no máximo 3 novos por dia fora das urgências.
+7. Depois da decisão, voltar ao número em 14 dias e registrar se funcionou.
+8. Avançar a fila.
 
 Temas: agenda e capacidade; vendas e orçamentos; leads e WhatsApp; financeiro e caixa; estoque e compras; equipe e produção; retenção e pós-atendimento; preços e margem; conteúdo e anúncios; processos e inconsistências.
 
