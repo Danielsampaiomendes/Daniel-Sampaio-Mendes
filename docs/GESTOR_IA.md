@@ -51,6 +51,7 @@ Já existem a secretária de IA do WhatsApp, a ronda de inconsistências, contas
 
 ## Regras aprendidas
 
+- **29/12/2026, responsáveis (decisão do Renato):** com a saída do gestor, as tarefas de gestão são do Gestor IA ou dos admins (Dr. Daniel e Renato). Não dividir nem passar para o restante da equipe. O Gestor IA tria, prepara e prioriza; o que exige decisão ou ação humana vai para um dos dois admins.
 - **29/12/2026, tirzepatida (confirmado pelo Renato):** 2,5 mg = 10 UI = até o número 10 escrito na seringa de insulina, sem contar linhas. O número é sempre a UI; o valor de cada linha muda (1 ou 2 UI). Conferir o frasco e a foto da seringa. A dose é sempre do Dr. Daniel.
 
 ## Regras de escrita
