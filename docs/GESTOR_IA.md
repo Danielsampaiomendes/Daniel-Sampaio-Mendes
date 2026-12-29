@@ -51,7 +51,7 @@ Já existem a secretária de IA do WhatsApp, a ronda de inconsistências, contas
 
 ## Regras aprendidas
 
-- **29/12/2026, tirzepatida (informado pelo Renato):** na seringa de insulina, 10 linhas = 10 UI = 2,5 mg, quando cada linha vale 1 UI. Há seringas de 1 ml em que cada traço vale 2 UI: nelas, 10 UI são 5 traços. Por isso, falar sempre em UI e no número marcado, nunca só em "linhas", e conferir o frasco e a foto da seringa. A dose é sempre do Dr. Daniel.
+- **29/12/2026, tirzepatida (confirmado pelo Renato):** 2,5 mg = 10 UI = até o número 10 escrito na seringa de insulina, sem contar linhas. O número é sempre a UI; o valor de cada linha muda (1 ou 2 UI). Conferir o frasco e a foto da seringa. A dose é sempre do Dr. Daniel.
 
 ## Regras de escrita
 
