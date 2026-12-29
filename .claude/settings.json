@@ -18,7 +18,49 @@
       "mcp__claude-code-remote__list_triggers",
       "mcp__Google_Calendar__list_calendars",
       "mcp__Google_Calendar__list_events",
-      "mcp__Supabase__list_projects"
+      "mcp__Supabase__list_projects",
+      "mcp__claude-artifacts__db_get",
+      "mcp__claude-artifacts__db_query",
+      "mcp__claude-artifacts__get_artifact",
+      "mcp__claude-artifacts__list_files",
+      "mcp__claude-artifacts__read_file",
+      "mcp__claude-code-remote__get_trigger",
+      "mcp__claude-code-remote__get_session",
+      "mcp__claude-code-remote__get_event",
+      "mcp__claude-code-remote__list_environments",
+      "mcp__claude-code-remote__get_environment",
+      "mcp__claude-code-remote__read_documentation",
+      "mcp__Supabase__list_tables",
+      "mcp__memory__memory_read",
+      "mcp__Metricool_Social_Media_Management__getAnalyticsAvailableMetrics",
+      "mcp__Metricool_Social_Media_Management__getBrandSettings",
+      "mcp__Gmail__get_thread",
+      "mcp__Gmail_d16a9069__get_thread",
+      "mcp__Gmail_eb07ae67__get_thread"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__Supabase__execute_sql",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/sql_so_leitura.py\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude-artifacts__db_write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/painel_do_gestor.py\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

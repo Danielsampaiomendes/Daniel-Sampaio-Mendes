@@ -30,6 +30,7 @@ A pasta completa (com vídeos, imagens, áudios e fontes) fica no Mac do Renato:
 - **Marca**: `Logo_Divine.svg`, `Logo_com_nome_vertical2.png`, `divine-simbolo-1024.png`, `Logo-Preto.png` (raiz).
 - **Uso interno (nunca postar)**: `Bumbum Up - Uso Interno/`, `Endolaser Bracos - Uso Interno/`.
 - **Tráfego pago (jun/2026)**: briefings Meta, plano Google Ads e ClassPass na raiz.
+- **Gestor IA**: `docs/GESTOR_IA.md` (papel, alçada, rondas e método de estudo do gestor que trabalha com o Dr. Daniel). Permissões em `.claude/settings.json` e `.claude/hooks/`.
 - **Divine Studio**: `divine_studio/` (código), `config/` (regras em YAML), `tests/`, `projetos/` (um projeto por vídeo; exemplo: `projetos/2026-10-28_teste-co2-loops/`).
 - **Ainda não existem** (ver seção 3 do mapa): templates TV, Daniel, George e React no Divine Studio (fase 3), índices `claude/indice-videos-editados*.md` (estão só no projeto do app).
 
