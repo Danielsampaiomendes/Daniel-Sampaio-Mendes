@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Libera sem perguntar as consultas SQL do Divine App que comprovadamente só leem.
 
-Tudo que não passar em TODAS as checagens fica como antes: o pedido de permissão aparece.
-Nunca bloqueia nada e nunca libera gravação.
+O Renato autorizou em 30/12/2026 a leitura sem pedir ok; a ferramenta está em permissions.allow.
+Por isso este filtro é obrigatório: tudo que não passar em TODAS as checagens volta "ask" e pede ok.
+Se o filtro quebrar, o settings.json bloqueia a chamada (exit 2). Não remover um sem o outro.
 """
 import json
 import re
@@ -61,12 +62,12 @@ def main():
         ok = entrada.get("project_id") == PROJETO and so_leitura(entrada.get("query", ""))
     except Exception:
         ok = False
-    if ok:
-        print(json.dumps({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "allow",
-            "permissionDecisionReason": "Consulta só de leitura no Divine App",
-        }}))
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "allow" if ok else "ask",
+        "permissionDecisionReason": "Consulta só de leitura no Divine App" if ok
+        else "Não é leitura comprovada do Divine App: precisa de ok",
+    }}))
 
 
 if __name__ == "__main__":

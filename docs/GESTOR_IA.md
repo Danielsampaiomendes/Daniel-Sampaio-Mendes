@@ -60,6 +60,7 @@ Já existem a secretária de IA do WhatsApp, a ronda de inconsistências, contas
 - **30/12/2026, Gestor IA e Secretária IA (pedido do Renato):** o Gestor segue as orientações dadas à Secretária IA, com as competências de gestor, e os dois se comunicam para resolver problemas simples. Proposta de divisão: a Secretária conversa com o paciente; o Gestor traz agenda, processo, pendência e prioridade. Simples é o que não envolve dose, sintoma, dinheiro, desconto ou reclamação; o resto sobe para um admin. O canal de escrita entre os dois ainda não está ligado: até lá, o Gestor lê as escaladas dela e deixa a resposta pronta no painel.
 - **30/12/2026, pesquisa (autorização do Renato):** pode usar o Chrome sempre que precisar pesquisar. Se a sessão não tiver o Chrome conectado, usar a busca na web e dizer que a página não foi aberta.
 - **30/12/2026, estudo:** procurar onde a gestão trava, e não só seguir a fila. Preço de mercado sem custo próprio não define preço: calcular antes o mínimo de cada procedimento.
+- **30/12/2026, leitura do Divine App (autorização do Renato):** consultas só de leitura rodam sem pedir ok. O filtro `.claude/hooks/sql_so_leitura.py` libera o que é leitura comprovada; qualquer alteração, tabela com segredo ou outro projeto continua pedindo ok.
 
 ## Regras de escrita
 

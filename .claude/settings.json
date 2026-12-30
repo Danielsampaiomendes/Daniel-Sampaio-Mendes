@@ -31,6 +31,7 @@
       "mcp__claude-code-remote__get_environment",
       "mcp__claude-code-remote__read_documentation",
       "mcp__Supabase__list_tables",
+      "mcp__Supabase__execute_sql",
       "mcp__memory__memory_read",
       "mcp__Metricool_Social_Media_Management__getAnalyticsAvailableMetrics",
       "mcp__Metricool_Social_Media_Management__getBrandSettings",
@@ -50,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/sql_so_leitura.py\"",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/sql_so_leitura.py\" || exit 2",
             "timeout": 10
           }
         ]
