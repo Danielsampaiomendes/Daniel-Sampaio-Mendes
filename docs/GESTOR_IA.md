@@ -26,8 +26,8 @@ Uma resposta no painel vale como decisão registrada. A execução fora do paine
 ## Rondas
 
 - **7h13, abertura do dia:** decisões, agenda, prazos e o que mudou na noite.
-- **De hora em hora, estudo contínuo:** primeiro as urgências, depois um tema da fila. Pedido do Renato tem prioridade; terminado o pedido, a ronda seguinte retoma da fila.
-- **Domingo à noite:** revisão da semana, dentro da ronda de estudo.
+- **Uma vez por dia, às 7h41, estudo econômico:** um tema da fila, no máximo 6 chamadas de ferramenta, 1 busca na web e 1 lição curta. O Renato pediu em 02/01/2027 para limitar o uso de tokens; não aumentar a frequência sem ele pedir. Pedido do Renato tem prioridade.
+- **Domingo:** resumo da semana no lugar do tema novo, na ronda de estudo.
 
 ## Como estuda
 
